@@ -18,6 +18,7 @@ describe('review artifacts', () => {
           summary: 'The token should be normalized before the boolean guard runs.',
           check_ids: ['check-a'],
           evidence: ['src/auth.ts:12'],
+          remediation: ['Trim the token before checking its length.'],
           comments: [
             {
               path: 'src/auth.ts',
@@ -31,7 +32,8 @@ describe('review artifacts', () => {
           severity: 'warning',
           summary: 'This is the same root cause reported by another check.',
           check_ids: ['check-b'],
-          evidence: ['src/auth.ts:12']
+          evidence: ['src/auth.ts:12'],
+          remediation: ['Normalize the token once at the boundary.']
         }
       ]
     }, report);
@@ -40,7 +42,11 @@ describe('review artifacts', () => {
     expect(review.findings[0]).toMatchObject({
       severity: 'error',
       check_ids: ['check-a', 'check-b'],
-      evidence: ['src/auth.ts:12']
+      evidence: ['src/auth.ts:12'],
+      remediation: [
+        'Trim the token before checking its length.',
+        'Normalize the token once at the boundary.'
+      ]
     });
     expect(review.comments).toEqual([
       {
@@ -48,12 +54,19 @@ describe('review artifacts', () => {
         path: 'src/auth.ts',
         line: 12,
         body: 'Normalize the token before this boolean guard.',
-        severity: 'error'
+        severity: 'error',
+        remediation: [
+          'Trim the token before checking its length.',
+          'Normalize the token once at the boundary.'
+        ]
       }
     ]);
     expect(review.body).toContain('## OpenShrike Review');
     expect(review.body).toContain('Focus review on the remaining auth issue.');
     expect(review.body).toContain('`check-a`, `check-b`');
+    expect(review.body).toContain('Remediations:');
+    expect(review.body).toContain('   - Trim the token before checking its length.');
+    expect(review.body).toContain('   - Normalize the token once at the boundary.');
   });
 
   it('builds a fallback review by grouping failing checks with identical evidence', () => {
@@ -64,13 +77,23 @@ describe('review artifacts', () => {
     expect(review.findings[0]).toMatchObject({
       title: 'Consolidated finding at src/auth.ts:12',
       check_ids: ['check-a', 'check-b'],
-      evidence: ['src/auth.ts:12']
+      evidence: ['src/auth.ts:12'],
+      remediation: [
+        'Trim the token before checking its length.',
+        'Normalize the token once at the boundary.'
+      ]
     });
     expect(review.comments[0]).toMatchObject({
       path: 'src/auth.ts',
-      line: 12
+      line: 12,
+      remediation: [
+        'Trim the token before checking its length.',
+        'Normalize the token once at the boundary.'
+      ]
     });
     expect(review.body).toContain('OpenShrike consolidated 2 failing checks into 1 actionable finding.');
+    expect(review.body).toContain('Remediations:');
+    expect(review.body).toContain('   - Normalize the token once at the boundary.');
   });
 
   it('builds a review prompt from the saved scan markdown snapshot', () => {
@@ -78,6 +101,7 @@ describe('review artifacts', () => {
 
     expect(prompt).toContain('Saved last-scan markdown:');
     expect(prompt).toContain('"findings": [');
+    expect(prompt).toContain('"remediation": ["suggestion 1", "suggestion 2"]');
     expect(prompt).toContain('Merge duplicate or overlapping failures');
     expect(prompt).toContain('### `check-a`');
   });

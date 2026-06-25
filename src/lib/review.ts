@@ -8,6 +8,7 @@ import {
   LAST_SCAN_JSON_FILE_NAME,
   LAST_SCAN_MARKDOWN_FILE_NAME,
   MAX_CHECK_EVIDENCE_ITEMS,
+  MAX_CHECK_REMEDIATION_ITEMS,
   REVIEW_JSON_FILE_NAME,
   REVIEW_MARKDOWN_FILE_NAME
 } from './constants.js';
@@ -46,6 +47,7 @@ const rawModelFindingSchema = z.object({
   summary: z.string().trim().min(1),
   check_ids: z.array(z.string().trim().min(1)).max(50).optional(),
   evidence: z.array(z.string().trim().min(1)).max(MAX_CHECK_EVIDENCE_ITEMS).optional(),
+  remediation: z.array(z.string().trim().min(1)).max(MAX_CHECK_REMEDIATION_ITEMS).optional(),
   comments: z.array(rawModelCommentSchema).max(20).optional()
 });
 
@@ -148,6 +150,7 @@ export function buildReviewPrompt(lastScanMarkdown: string): string {
     '      "summary": "1-3 sentences grounded only in the input scan report",',
     '      "check_ids": ["check-a", "check-b"],',
     '      "evidence": ["relative/path:line"],',
+    '      "remediation": ["suggestion 1", "suggestion 2"],',
     '      "comments": [',
     '        {',
     '          "path": "relative/path.ts",',
@@ -161,6 +164,7 @@ export function buildReviewPrompt(lastScanMarkdown: string): string {
     '',
     'Rules:',
     '- Use only evidence that already exists in the input scan report.',
+    '- Preserve useful remediation suggestions when the scan report already provides them.',
     '- Every `comments[].path` and `comments[].line` must map to an evidence location from the input report.',
     '- Prefer one consolidated finding over multiple near-duplicate findings when evidence overlaps.',
     '- Omit findings that do not merit a PR comment.',
@@ -239,6 +243,13 @@ export function renderReviewMarkdown(review: ReviewReport): string {
 
     if (finding.evidence.length > 0) {
       lines.push(`   Evidence: ${finding.evidence.map(evidence => `\`${evidence}\``).join(', ')}`);
+    }
+
+    if (finding.remediation.length > 0) {
+      lines.push('   Remediations:');
+      finding.remediation.forEach(remediation => {
+        lines.push(`   - ${remediation}`);
+      });
     }
 
     lines.push('');
@@ -344,6 +355,7 @@ function normalizeModelFinding(rawFinding: RawModelFinding, index: number): Revi
     summary,
     check_ids: dedupeStrings(rawFinding.check_ids ?? []),
     evidence,
+    remediation: dedupeStrings(rawFinding.remediation ?? []),
     comments: comments.length > 0
       ? comments
       : buildCommentsFromEvidence(evidence, summary)
@@ -411,6 +423,7 @@ function mergeFindings(findings: readonly ReviewFinding[]): ReviewFinding[] {
       summary: selectLongerText(existing.summary, finding.summary),
       check_ids: dedupeStrings([...existing.check_ids, ...finding.check_ids]),
       evidence: dedupeStrings([...existing.evidence, ...finding.evidence]),
+      remediation: dedupeStrings([...existing.remediation, ...finding.remediation]),
       comments: mergeComments(existing.comments, finding.comments)
     });
   }
@@ -472,7 +485,8 @@ function buildReviewReport(options: {
     finding.comments.map(comment => ({
       ...comment,
       finding_id: finding.id,
-      severity: finding.severity
+      severity: finding.severity,
+      remediation: [...finding.remediation]
     }))
   );
 
@@ -533,7 +547,13 @@ function buildFallbackFinding(
     checks.flatMap(check => check.evidence).map(normalizeEvidenceReference)
   );
   const summary = buildFallbackSummary(checks);
-  const comments = buildCommentsFromEvidence(evidence, buildFallbackCommentBody(checks, summary));
+  const remediation = dedupeStrings(
+    checks.flatMap(check => check.remediation.map(item => item.trim())).filter(Boolean)
+  ).slice(0, MAX_CHECK_REMEDIATION_ITEMS);
+  const comments = buildCommentsFromEvidence(
+    evidence,
+    buildFallbackCommentBody(checks, summary, remediation)
+  );
   const firstEvidence = evidence[0];
 
   return {
@@ -545,6 +565,7 @@ function buildFallbackFinding(
     summary,
     check_ids: checks.map(check => check.id),
     evidence,
+    remediation,
     comments
   };
 }
@@ -556,34 +577,32 @@ function buildFallbackSummary(checks: readonly ScanCheck[]): string {
       .map(check => summarizeSentence(check.rationale))
       .filter(Boolean)
   );
-  const remediations = dedupeStrings(
-    checks.flatMap(check => check.remediation.map(item => item.trim())).filter(Boolean)
-  ).slice(0, 3);
 
   const lead = checks.length > 1
     ? `${checks.length} failing checks point to the same evidence.`
     : rationales[0] || firstCheck?.rationale.trim() || 'OpenShrike reported a failing finding at this location.';
 
   if (checks.length > 1 && rationales.length > 0) {
-    return remediations.length > 0
-      ? `${lead} ${rationales[0]} Recommended action: ${remediations.join(' ')}`
-      : `${lead} ${rationales[0]}`;
+    return `${lead} ${rationales[0]}`;
   }
 
-  return remediations.length > 0
-    ? `${lead} Recommended action: ${remediations.join(' ')}`
-    : lead;
+  return lead;
 }
 
 function buildFallbackCommentBody(
   checks: readonly ScanCheck[],
-  summary: string
+  summary: string,
+  remediation: readonly string[]
 ): string {
   const lines = [
     `OpenShrike flagged this location from ${checks.map(check => `\`${check.id}\``).join(', ')}.`,
     '',
     summary
   ];
+
+  if (remediation.length > 0) {
+    lines.push('', `Suggested remediation: ${remediation.join(' ')}`);
+  }
 
   return lines.join('\n').trim();
 }

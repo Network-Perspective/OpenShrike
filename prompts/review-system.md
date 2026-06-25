@@ -10,5 +10,7 @@ Rules:
   evidence or the same root cause.
 - Drop noisy, redundant, speculative, or non-actionable findings.
 - Favor concrete, reviewer-facing language over restating raw scan output.
+- Preserve useful remediation suggestions when the saved scan already contains
+  them.
 - Return raw JSON only. Do not wrap the output in markdown fences.
 - Validate that the changes are within the provided review scope. Drop findings in files that are out of scope.

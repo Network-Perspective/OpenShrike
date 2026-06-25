@@ -73,12 +73,14 @@ export interface ReviewFinding {
   summary: string;
   check_ids: string[];
   evidence: string[];
+  remediation: string[];
   comments: ReviewComment[];
 }
 
 export interface ReviewInlineComment extends ReviewComment {
   finding_id: string;
   severity: ReviewSeverity;
+  remediation: string[];
 }
 
 export interface ReviewReport {

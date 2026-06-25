@@ -77,6 +77,7 @@ A rendered PR-style markdown comment with:
 - an optional synthesized summary paragraph
 - a numbered list of actionable findings
 - merged check ids and evidence per finding
+- remediation suggestions per finding
 
 ### `review.json`
 
@@ -90,8 +91,10 @@ A structured payload with:
   - summary
   - merged `check_ids`
   - merged `evidence`
+  - merged `remediation`
   - `comments[]` with `path`, `line`, `body`
-- flattened top-level `comments[]` for annotation consumers
+- flattened top-level `comments[]` for annotation consumers, each carrying the
+  parent finding remediation suggestions
 
 This keeps one grouped representation for PR review text and one flat
 representation for line-level annotations.
