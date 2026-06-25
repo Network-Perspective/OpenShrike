@@ -281,6 +281,7 @@ describe('scan terminal e2e', () => {
           'Keep the function return type boolean.'
         ]
       }));
+      enqueueReviewResponse(mockServer);
 
       session = TerminalSession.spawn({
         command: fixture.commandPath,
@@ -298,7 +299,8 @@ describe('scan terminal e2e', () => {
 
       const exit = await session.waitForExit(30_000);
       expect(exit.exitCode).toBe(2);
-      expectPhase1Prompt(expectSingleRequest(mockServer), fixture);
+      expectPhase1Prompt(expectSingleScanRequest(mockServer), fixture);
+      expect(getReviewRequests(mockServer)).toHaveLength(1);
 
       const report = extractJsonReport(session.rawOutput());
       expect(report.bundle_id).toBe('project-checks');
@@ -498,7 +500,7 @@ describe('scan terminal e2e', () => {
         await removeTempPaths(fixture.tempPaths);
       }
     }
-  });
+  }, 30_000);
 
   it('returns an unknown json report when the agent output is malformed on both attempts', async () => {
     const mockServer = await MockAiServer.start();
@@ -511,6 +513,7 @@ describe('scan terminal e2e', () => {
       });
       mockServer.enqueueTextResponse('still not json');
       mockServer.enqueueTextResponse('still not json');
+      enqueueReviewResponse(mockServer);
 
       session = TerminalSession.spawn({
         command: fixture.commandPath,
@@ -528,9 +531,10 @@ describe('scan terminal e2e', () => {
 
       const exit = await session.waitForExit(30_000);
       expect(exit.exitCode).toBe(0);
-      expect(mockServer.requests).toHaveLength(2);
-      expectPhase1Prompt(mockServer.requests[0]!, fixture);
-      expectPhase1Prompt(mockServer.requests[1]!, fixture);
+      expect(getScanRequests(mockServer)).toHaveLength(2);
+      expect(getReviewRequests(mockServer)).toHaveLength(0);
+      expectPhase1Prompt(getScanRequests(mockServer)[0]!, fixture);
+      expectPhase1Prompt(getScanRequests(mockServer)[1]!, fixture);
 
       const report = extractJsonReport(session.rawOutput());
       expect(report.bundle_id).toBe('project-checks');
@@ -695,6 +699,7 @@ describe('scan terminal e2e', () => {
           delayMs: PARALLEL_CHECK_FIXTURES[1]!.delayMs
         }
       );
+      enqueueReviewResponse(mockServer);
 
       const logPath = path.join(activeFixture.homeRoot, 'phase5-scan.jsonl');
       session = TerminalSession.spawn({
@@ -722,7 +727,8 @@ describe('scan terminal e2e', () => {
 
       const exit = await session.waitForExit(30_000);
       expect(exit.exitCode).toBe(2);
-      expect(mockServer.requests).toHaveLength(2);
+      expect(getScanRequests(mockServer)).toHaveLength(2);
+      expect(getReviewRequests(mockServer)).toHaveLength(1);
 
       const report = extractJsonReport(session.rawOutput());
       expect(report.execution).toMatchObject({
@@ -746,11 +752,11 @@ describe('scan terminal e2e', () => {
         'pass'
       ]);
 
-      const batchedRequest = mockServer.requests.find(request => {
+      const batchedRequest = getScanRequests(mockServer).find(request => {
         const checkIds = extractPromptCheckIds(request);
         return checkIds.includes(activeFixture.checkId) && checkIds.includes('e2e-scan-002');
       });
-      const singletonRequest = mockServer.requests.find(request =>
+      const singletonRequest = getScanRequests(mockServer).find(request =>
         extractPromptCheckIds(request).includes('scan-alt-001')
       );
 
@@ -779,7 +785,7 @@ describe('scan terminal e2e', () => {
       expect(logEntries.some(entry => entry.kind === 'scan.completed')).toBe(true);
 
       await expectGoldenText(
-        renderPromptGoldenSet(mockServer.requests, activeFixture.repoRoot),
+        renderPromptGoldenSet(getScanRequests(mockServer), activeFixture.repoRoot),
         'scan-parallel.prompts.txt'
       );
     } finally {
@@ -849,6 +855,35 @@ function buildBatchResultTextForChecks(options: ReadonlyArray<{
       remediation: [...check.remediation]
     }))
   }, null, 2);
+}
+
+function enqueueReviewResponse(mockServer: MockAiServer): void {
+  mockServer.enqueueMatchedTextResponse(
+    'Saved last-scan markdown:',
+    JSON.stringify({
+      summary: 'No additional actionable findings remained after consolidation.',
+      findings: []
+    }, null, 2)
+  );
+}
+
+function getScanRequests(mockServer: MockAiServer): MockAiRequest[] {
+  return mockServer.requests.filter(request =>
+    request.promptText.includes('Check id:')
+    || request.promptText.includes('Requested checks (')
+  );
+}
+
+function getReviewRequests(mockServer: MockAiServer): MockAiRequest[] {
+  return mockServer.requests.filter(request =>
+    request.promptText.includes('Saved last-scan markdown:')
+  );
+}
+
+function expectSingleScanRequest(mockServer: MockAiServer): MockAiRequest {
+  const requests = getScanRequests(mockServer);
+  expect(requests).toHaveLength(1);
+  return requests[0]!;
 }
 
 function expectSingleRequest(mockServer: MockAiServer): MockAiRequest {

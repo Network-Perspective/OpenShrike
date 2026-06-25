@@ -179,6 +179,8 @@ describe('runtime config', () => {
     expect(gitignore).toContain('artifacts/');
     expect(gitignore).toContain('last-scan.json');
     expect(gitignore).toContain('last-scan.md');
+    expect(gitignore).toContain('review.json');
+    expect(gitignore).toContain('review.md');
   });
 
   it('seeds the union of checks from all selected policies', async () => {

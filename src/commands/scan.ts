@@ -23,6 +23,7 @@ import {createSavedScanRequest, loadLastScanState, saveLastScanState} from '../l
 import {resolveScanOptions} from '../lib/scan-options.js';
 import {discoverDefaultPullRequestTarget} from '../lib/scope.js';
 import {runScan} from '../lib/scan.js';
+import {generateAndSaveReviewArtifacts, loadSavedReviewMarkdown} from '../lib/review.js';
 import type {SavedScanRequest, ScanCommandOptions, ScanReport} from '../lib/types.js';
 import {
   runScanWithInk,
@@ -111,12 +112,11 @@ async function executeResolvedScanCommand(
   const shouldUseUi = options.ui && process.stderr.isTTY;
   let report: ScanReport;
   let savedRequest: SavedScanRequest;
+  let reviewMarkdown: string | null = null;
 
   if (options.lastScan) {
     const loaded = await loadLastScanState(options.repoPath);
-    loaded.warnings.forEach(warning => {
-      process.stderr.write(`OpenShrike warning: ${warning}\n`);
-    });
+    emitWarnings(loaded.warnings);
     savedRequest = loaded.state.request;
     report = shouldUseUi
       ? await runScanWithInk(options, {
@@ -125,6 +125,15 @@ async function executeResolvedScanCommand(
           ...(loaded.state.scope ? {savedScope: loaded.state.scope} : {})
         }, behavior)
       : loaded.state.report;
+
+    if (!shouldUseUi) {
+      reviewMarkdown = await loadSavedReviewMarkdown(options.repoPath).catch(error => {
+        emitWarnings([
+          `Failed to read saved review snapshot: ${error instanceof Error ? error.message : String(error)}`
+        ]);
+        return null;
+      });
+    }
   } else {
     savedRequest = createSavedScanRequest(options);
     report = shouldUseUi ? await runScanWithInk(options, undefined, behavior) : await runScan(options);
@@ -146,21 +155,50 @@ async function executeResolvedScanCommand(
       report,
       request: savedRequest
     });
-    saveWarnings.forEach(warning => {
-      process.stderr.write(`OpenShrike warning: ${warning}\n`);
-    });
+    emitWarnings(saveWarnings);
+  }
+
+  if (!shouldUseUi && !reviewMarkdown) {
+    try {
+      const reviewResult = await generateAndSaveReviewArtifacts({
+        repoPath: report.repo.path,
+        report,
+        configPath: options.configPath,
+        agent: options.agent,
+        model: options.model,
+        fixAgent: options.fixAgent,
+        fixModel: options.fixModel,
+        mockOpencode: options.mockOpencode
+      });
+      emitWarnings(reviewResult.warnings);
+      reviewMarkdown = reviewResult.markdown;
+    } catch (error) {
+      emitWarnings([
+        `Failed to generate review artifacts: ${error instanceof Error ? error.message : String(error)}`
+      ]);
+    }
   }
 
   if (options.outputFormat === 'markdown') {
     const titlesByCheckId = await resolveCheckTitles(report.checks.map(check => check.id), {
-      checksDirectory: options.projectChecksDir
+      checksDirectory: savedRequest.projectChecksDir ?? options.projectChecksDir
     }).catch(() => ({}));
-    process.stdout.write(`${renderScanReportMarkdown(report, {titlesByCheckId})}\n`);
+    const scanMarkdown = renderScanReportMarkdown(report, {titlesByCheckId});
+    const stdout = !shouldUseUi && reviewMarkdown?.trim()
+      ? `${scanMarkdown}\n\n${reviewMarkdown.trim()}`
+      : scanMarkdown;
+    process.stdout.write(`${stdout}\n`);
   } else {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   }
 
   return report.summary.failed > 0 ? 2 : 0;
+}
+
+function emitWarnings(warnings: readonly string[]): void {
+  warnings.forEach(warning => {
+    process.stderr.write(`OpenShrike warning: ${warning}\n`);
+  });
 }
 
 async function renderScanCommandError(

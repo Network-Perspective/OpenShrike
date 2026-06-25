@@ -58,6 +58,48 @@ export interface ScanReport {
   checks: CheckResult[];
 }
 
+export type ReviewSeverity = 'error' | 'warning' | 'notice';
+
+export interface ReviewComment {
+  path: string;
+  line: number;
+  body: string;
+}
+
+export interface ReviewFinding {
+  id: string;
+  title: string;
+  severity: ReviewSeverity;
+  summary: string;
+  check_ids: string[];
+  evidence: string[];
+  comments: ReviewComment[];
+}
+
+export interface ReviewInlineComment extends ReviewComment {
+  finding_id: string;
+  severity: ReviewSeverity;
+}
+
+export interface ReviewReport {
+  version: 1;
+  generatedAt: string;
+  repo: RepoInfo;
+  source: {
+    last_scan_json: string;
+    last_scan_markdown: string;
+  };
+  overview: string | null;
+  summary: {
+    source_failed_checks: number;
+    total_findings: number;
+    total_comments: number;
+  };
+  body: string;
+  findings: ReviewFinding[];
+  comments: ReviewInlineComment[];
+}
+
 export interface PolicyDefinition {
   id: string;
   version: string;

@@ -127,7 +127,10 @@ async function runServe(args) {
 
         const body = await readJsonBody(request);
         const promptText = extractPromptText(body);
-        const promptPlan = promptPlans.shift();
+        const promptPlanIndex = promptPlans.findIndex(plan => matchesPromptPlan(plan, session.title, promptText));
+        const promptPlan = promptPlanIndex >= 0
+          ? promptPlans.splice(promptPlanIndex, 1)[0]
+          : null;
         if (!promptPlan) {
           writeJson(response, 500, {
             data: {
@@ -136,29 +139,6 @@ async function runServe(args) {
           });
           return;
         }
-
-        if (typeof promptPlan.title === 'string' && promptPlan.title !== session.title) {
-          writeJson(response, 500, {
-            data: {
-              message: `Expected title '${promptPlan.title}', received '${session.title}'.`
-            }
-          });
-          return;
-        }
-
-        if (Array.isArray(promptPlan.promptIncludes)) {
-          for (const expectedText of promptPlan.promptIncludes) {
-            if (typeof expectedText === 'string' && !promptText.includes(expectedText)) {
-              writeJson(response, 500, {
-                data: {
-                  message: `Prompt for '${session.title}' did not include '${expectedText}'.`
-                }
-              });
-              return;
-            }
-          }
-        }
-
         if (promptPlan.mutateFile?.path && typeof promptPlan.mutateFile.content === 'string') {
           await fs.mkdir(path.dirname(promptPlan.mutateFile.path), {recursive: true});
           await fs.writeFile(promptPlan.mutateFile.path, promptPlan.mutateFile.content, 'utf8');
@@ -257,6 +237,20 @@ async function runServe(args) {
   process.on('SIGINT', () => {
     void shutdown();
   });
+}
+
+function matchesPromptPlan(plan, title, promptText) {
+  if (typeof plan?.title === 'string' && plan.title !== title) {
+    return false;
+  }
+
+  if (!Array.isArray(plan?.promptIncludes)) {
+    return true;
+  }
+
+  return plan.promptIncludes.every(expectedText =>
+    typeof expectedText !== 'string' || promptText.includes(expectedText)
+  );
 }
 
 function parsePort(args) {

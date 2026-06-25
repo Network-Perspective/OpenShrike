@@ -243,6 +243,17 @@ export async function createPhase1ScanFakeOpencodeFixture(): Promise<Phase1ScanF
           rationale: 'The changed auth module still exports validateAuthToken and returns a boolean.',
           remediation: ['No action required.']
         }, null, 2)
+      },
+      {
+        title: 'OpenShrike review synthesis',
+        promptIncludes: [
+          'Saved last-scan markdown:',
+          '# OpenShrike Last Scan'
+        ],
+        responseText: JSON.stringify({
+          summary: 'No actionable review findings remained after consolidation.',
+          findings: []
+        }, null, 2)
       }
     ]
   });

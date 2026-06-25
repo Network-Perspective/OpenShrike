@@ -499,7 +499,9 @@ async function ensureConfigGitignore(gitignorePath: string): Promise<void> {
   const entries = [
     `${ARTIFACTS_DIRECTORY_NAME}/`,
     'last-scan.json',
-    'last-scan.md'
+    'last-scan.md',
+    'review.json',
+    'review.md'
   ];
 
   if (existing !== null) {
