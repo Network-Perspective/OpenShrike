@@ -8,6 +8,7 @@ import {
 import {runProcess} from './process.js';
 import type {
   ScanScopeContext,
+  ScanScopeFileCoverage,
   ScanScopeKind
 } from './types.js';
 
@@ -89,6 +90,7 @@ async function resolveUncommitted(repoPath: string): Promise<ScanScopeContext> {
     label: 'uncommitted changes',
     files,
     isFullRepository: false,
+    fileCoverage: buildFileCoverage(files, [trackedDiffCapture, ...untrackedCaptures]),
     scopeEvidence: finalizeScopeEvidence([trackedDiffCapture, ...untrackedCaptures])
   };
 }
@@ -111,6 +113,7 @@ async function resolveCommit(repoPath: string, target?: string): Promise<ScanSco
     label: `commit ${target}`,
     files,
     isFullRepository: false,
+    fileCoverage: buildFileCoverage(files, [diffCapture]),
     scopeEvidence: finalizeScopeEvidence([diffCapture])
   };
 }
@@ -134,6 +137,7 @@ async function resolveBranch(repoPath: string, target?: string): Promise<ScanSco
     label: `branch diff ${diffSpec}`,
     files,
     isFullRepository: false,
+    fileCoverage: buildFileCoverage(files, [diffCapture]),
     scopeEvidence: finalizeScopeEvidence([diffCapture])
   };
 }
@@ -156,6 +160,7 @@ async function resolvePullRequest(repoPath: string, target?: string): Promise<Sc
     label: `pull request diff ${diffSpec}`,
     files,
     isFullRepository: false,
+    fileCoverage: buildFileCoverage(files, [diffCapture]),
     scopeEvidence: finalizeScopeEvidence([diffCapture])
   };
 }
@@ -319,6 +324,219 @@ function buildDiffArgs(diffSpec: string): string[] {
 
 function buildUntrackedDiffArgs(filePath: string): string[] {
   return ['--no-pager', 'diff', '--no-color', '--no-index', '--', '/dev/null', filePath];
+}
+
+function buildFileCoverage(
+  files: readonly string[],
+  captures: readonly PromptCommandCapture[]
+): ScanScopeContext['fileCoverage'] {
+  if (files.length === 0) {
+    return undefined;
+  }
+
+  const coverageByPath = new Map<string, ScanScopeFileCoverage>();
+
+  for (const capture of captures) {
+    const parsedCoverage = parseDiffFileCoverage(capture.output);
+    for (const coverage of parsedCoverage) {
+      const normalizedPath = normalizeRelativePath(coverage.filePath);
+      const existing = coverageByPath.get(normalizedPath);
+      if (existing) {
+        existing.wholeFile = existing.wholeFile || coverage.wholeFile;
+        existing.lineRanges = mergeLineRanges([...existing.lineRanges, ...coverage.lineRanges]);
+        continue;
+      }
+
+      coverageByPath.set(normalizedPath, {
+        filePath: normalizedPath,
+        wholeFile: coverage.wholeFile,
+        lineRanges: mergeLineRanges(coverage.lineRanges)
+      });
+    }
+  }
+
+  const orderedCoverage = files
+    .map(filePath => coverageByPath.get(normalizeRelativePath(filePath)))
+    .filter((coverage): coverage is ScanScopeFileCoverage => Boolean(coverage))
+    .map(coverage => ({
+      filePath: coverage.filePath,
+      wholeFile: coverage.wholeFile,
+      lineRanges: coverage.lineRanges.map(range => ({...range}))
+    }));
+
+  return orderedCoverage.length > 0
+    ? orderedCoverage
+    : undefined;
+}
+
+function parseDiffFileCoverage(output: string): ScanScopeFileCoverage[] {
+  const coverageByPath = new Map<string, ScanScopeFileCoverage>();
+  const lines = output.split('\n');
+  let current: {
+    filePath: string | null;
+    oldPath: string | null;
+    newPath: string | null;
+    wholeFile: boolean;
+    lineRanges: Array<{startLine: number; endLine: number}>;
+  } | null = null;
+
+  const flushCurrent = (): void => {
+    if (!current) {
+      return;
+    }
+
+    const filePath = current.filePath ?? current.newPath ?? current.oldPath;
+    if (!filePath) {
+      current = null;
+      return;
+    }
+
+    const normalizedPath = normalizeRelativePath(filePath);
+    const nextRanges = mergeLineRanges(current.lineRanges);
+    const existing = coverageByPath.get(normalizedPath);
+    if (existing) {
+      existing.wholeFile = existing.wholeFile || current.wholeFile;
+      existing.lineRanges = mergeLineRanges([...existing.lineRanges, ...nextRanges]);
+    } else {
+      coverageByPath.set(normalizedPath, {
+        filePath: normalizedPath,
+        wholeFile: current.wholeFile,
+        lineRanges: nextRanges
+      });
+    }
+
+    current = null;
+  };
+
+  for (const line of lines) {
+    if (line.startsWith('diff --git ')) {
+      flushCurrent();
+      current = {
+        filePath: null,
+        oldPath: null,
+        newPath: null,
+        wholeFile: false,
+        lineRanges: []
+      };
+      continue;
+    }
+
+    if (!current) {
+      continue;
+    }
+
+    if (line.startsWith('new file mode ')) {
+      current.wholeFile = true;
+      continue;
+    }
+
+    if (line.startsWith('--- ')) {
+      current.oldPath = parseDiffPath(line.slice(4));
+      if (!current.filePath && current.oldPath) {
+        current.filePath = current.oldPath;
+      }
+      continue;
+    }
+
+    if (line.startsWith('+++ ')) {
+      current.newPath = parseDiffPath(line.slice(4));
+      if (current.newPath) {
+        current.filePath = current.newPath;
+      } else if (current.oldPath) {
+        current.filePath = current.oldPath;
+      }
+      if (!current.oldPath && current.newPath) {
+        current.wholeFile = true;
+      }
+      continue;
+    }
+
+    if (line.startsWith('@@ ')) {
+      const range = parseHunkLineRange(line);
+      if (range) {
+        current.lineRanges.push(range);
+      }
+    }
+  }
+
+  flushCurrent();
+
+  return [...coverageByPath.values()];
+}
+
+function parseDiffPath(value: string): string | null {
+  let normalized = value.trim();
+  if (
+    (normalized.startsWith('"') && normalized.endsWith('"'))
+    || (normalized.startsWith('\'') && normalized.endsWith('\''))
+  ) {
+    normalized = normalized.slice(1, -1);
+  }
+
+  if (normalized === '/dev/null' || normalized.length === 0) {
+    return null;
+  }
+
+  if (normalized.startsWith('a/') || normalized.startsWith('b/')) {
+    normalized = normalized.slice(2);
+  }
+
+  return normalizeRelativePath(normalized);
+}
+
+function parseHunkLineRange(line: string): {startLine: number; endLine: number} | null {
+  const match = /^@@ -\d+(?:,\d+)? \+(?<start>\d+)(?:,(?<count>\d+))? @@/u.exec(line);
+  if (!match?.groups?.start) {
+    return null;
+  }
+
+  const startLine = Number.parseInt(match.groups.start, 10);
+  const lineCount = Number.parseInt(match.groups.count ?? '1', 10);
+  if (!Number.isFinite(startLine) || !Number.isFinite(lineCount)) {
+    return null;
+  }
+
+  if (lineCount > 0) {
+    const normalizedStart = Math.max(1, startLine);
+    return {
+      startLine: normalizedStart,
+      endLine: normalizedStart + lineCount - 1
+    };
+  }
+
+  const anchorLine = startLine > 0 ? startLine : 1;
+  return {
+    startLine: anchorLine,
+    endLine: anchorLine
+  };
+}
+
+function mergeLineRanges(
+  ranges: ReadonlyArray<{startLine: number; endLine: number}>
+): Array<{startLine: number; endLine: number}> {
+  if (ranges.length === 0) {
+    return [];
+  }
+
+  const sorted = ranges
+    .map(range => ({
+      startLine: Math.max(1, Math.min(range.startLine, range.endLine)),
+      endLine: Math.max(1, Math.max(range.startLine, range.endLine))
+    }))
+    .sort((left, right) => left.startLine - right.startLine || left.endLine - right.endLine);
+
+  const merged = [sorted[0]!];
+  for (const range of sorted.slice(1)) {
+    const previous = merged[merged.length - 1]!;
+    if (range.startLine <= previous.endLine + 1) {
+      previous.endLine = Math.max(previous.endLine, range.endLine);
+      continue;
+    }
+
+    merged.push({...range});
+  }
+
+  return merged;
 }
 
 function finalizeScopeEvidence(captures: PromptCommandCapture[]): ScanScopeContext['scopeEvidence'] {

@@ -117,11 +117,23 @@ export interface ScanScopeEvidence {
   commands: ScanScopeCommandCapture[];
 }
 
+export interface ScanScopeLineRange {
+  startLine: number;
+  endLine: number;
+}
+
+export interface ScanScopeFileCoverage {
+  filePath: string;
+  wholeFile: boolean;
+  lineRanges: ScanScopeLineRange[];
+}
+
 export interface ScanScopeContext {
   kind: ScanScopeKind;
   label: string;
   files: string[];
   isFullRepository: boolean;
+  fileCoverage?: ScanScopeFileCoverage[] | undefined;
   scopeEvidence?: ScanScopeEvidence | undefined;
 }
 
@@ -249,6 +261,7 @@ export interface SavedScanScope {
   label: string;
   files: string[];
   isFullRepository: boolean;
+  fileCoverage?: ScanScopeFileCoverage[] | undefined;
 }
 
 export interface SavedLastScanState {

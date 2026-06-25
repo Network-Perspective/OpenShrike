@@ -220,6 +220,15 @@ export function createNativeScanSession(
             kind: initialState.savedScope.kind,
             label: initialState.savedScope.label,
             files: [...initialState.savedScope.files],
+            ...(initialState.savedScope.fileCoverage
+              ? {
+                  fileCoverage: initialState.savedScope.fileCoverage.map(coverage => ({
+                    filePath: coverage.filePath,
+                    wholeFile: coverage.wholeFile,
+                    lineRanges: coverage.lineRanges.map(range => ({...range}))
+                  }))
+                }
+              : {}),
             isFullRepository: initialState.savedScope.isFullRepository
           }
         : null)
@@ -388,7 +397,16 @@ export function createNativeScanSession(
       kind: scope.kind,
       label: scope.label,
       files: [...scope.files],
-      isFullRepository: scope.isFullRepository
+      isFullRepository: scope.isFullRepository,
+      ...(scope.fileCoverage
+        ? {
+            fileCoverage: scope.fileCoverage.map(coverage => ({
+              filePath: coverage.filePath,
+              wholeFile: coverage.wholeFile,
+              lineRanges: coverage.lineRanges.map(range => ({...range}))
+            }))
+          }
+        : {})
     };
   }
 

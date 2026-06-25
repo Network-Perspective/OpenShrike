@@ -382,6 +382,15 @@ function deserializeSavedScope(scope: SavedScanScope) {
     kind: scope.kind,
     label: scope.label,
     files: [...scope.files],
+    ...(scope.fileCoverage
+      ? {
+          fileCoverage: scope.fileCoverage.map(coverage => ({
+            filePath: coverage.filePath,
+            wholeFile: coverage.wholeFile,
+            lineRanges: coverage.lineRanges.map(range => ({...range}))
+          }))
+        }
+      : {}),
     isFullRepository: scope.isFullRepository
   };
 }

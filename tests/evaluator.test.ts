@@ -1,7 +1,8 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {
   MAX_CHECK_EVIDENCE_ITEMS,
-  MAX_CHECK_REMEDIATION_ITEMS
+  MAX_CHECK_REMEDIATION_ITEMS,
+  SCOPE_EVIDENCE_LINE_BUFFER
 } from '../src/lib/constants.js';
 import type {OpenCodeRuntime} from '../src/lib/runtime.js';
 import type {ScanScopeContext} from '../src/lib/types.js';
@@ -33,6 +34,18 @@ describe('evaluator', () => {
     label: 'uncommitted changes',
     files: ['src/example.ts'],
     isFullRepository: false,
+    fileCoverage: [
+      {
+        filePath: 'src/example.ts',
+        wholeFile: false,
+        lineRanges: [
+          {
+            startLine: 1,
+            endLine: 1
+          }
+        ]
+      }
+    ],
     scopeEvidence: {
       mode: 'complete',
       commands: [
@@ -62,6 +75,9 @@ describe('evaluator', () => {
     expect(prompt).toContain(`Keep remediation to at most ${MAX_CHECK_REMEDIATION_ITEMS} items.`);
     expect(prompt).toContain(
       'If scope is not full repository, evidence paths MUST come from the scoped file allowlist above.'
+    );
+    expect(prompt).toContain(
+      `For files listed under allowed evidence anchors, evidence lines MUST intersect those anchors or fall within +/- ${SCOPE_EVIDENCE_LINE_BUFFER} nearby lines.`
     );
     expect(prompt).toContain(
       'Treat the captured scope evidence at the end of this prompt as authoritative for scope discovery.'
@@ -96,6 +112,18 @@ describe('evaluator', () => {
     expect(prompt.trimEnd().endsWith('+const value = 1;')).toBe(true);
   });
 
+  it('lists allowed evidence anchors in the prompt when line coverage is available', () => {
+    const prompt = buildPrompt(
+      'check-a',
+      '# check definition',
+      '/workspace/repo',
+      scopeContext
+    );
+
+    expect(prompt).toContain(`Allowed evidence anchors (+/- ${SCOPE_EVIDENCE_LINE_BUFFER} nearby lines):`);
+    expect(prompt).toContain('- src/example.ts: 1');
+  });
+
   it('omits oversized scope evidence from the prompt and points the agent at scoped files', () => {
     const prompt = buildPrompt(
       'check-a',
@@ -116,7 +144,9 @@ describe('evaluator', () => {
       }
     );
 
-    expect(prompt).toContain('Inspect scoped files directly to gather evidence instead of relying on a partial diff.');
+    expect(prompt).toContain(
+      'Inspect scoped files directly to gather evidence instead of relying on a partial diff, and keep evidence within the allowed anchors above when they are provided.'
+    );
     expect(prompt).not.toContain('diff --git a/src/example.ts b/src/example.ts');
     expect(prompt).not.toContain('Authoritative scope evidence:');
     expect(prompt).not.toContain('Scope capture 1:');
@@ -199,6 +229,53 @@ describe('evaluator', () => {
       confidence: 'LOW'
     });
     expect(result.resultsByCheckId.get('check-b')?.rationale).toContain('outside scan scope');
+  });
+
+  it('downgrades same-file evidence that misses the changed hunk window', async () => {
+    mockReadCheckDefinition.mockImplementation(async (checkId: string) => `# ${checkId}`);
+    const runtime = createRuntime({
+      results: [
+        {
+          id: 'check-a',
+          version: '0.1.0',
+          status: 'pass',
+          confidence: 'HIGH',
+          evidence: ['src/example.ts:1'],
+          rationale: 'Inside the changed hunk.',
+          remediation: []
+        },
+        {
+          id: 'check-b',
+          version: '0.1.0',
+          status: 'pass',
+          confidence: 'HIGH',
+          evidence: [`src/example.ts:${SCOPE_EVIDENCE_LINE_BUFFER + 5}`],
+          rationale: 'Same file, but not near the change.',
+          remediation: []
+        }
+      ]
+    });
+
+    const result = await evaluateCheckBatch({
+      batchId: 'scan-batch-1',
+      batchLabel: 'rel batch (2 checks)',
+      checkIds: ['check-a', 'check-b'],
+      repoPath: '/workspace/repo',
+      agent: 'shrike-checker',
+      model: 'azure/gpt-5.4-mini',
+      scopeContext,
+      emulateOpencode: false,
+      runtime
+    });
+
+    expect(result.resultsByCheckId.get('check-a')?.status).toBe('pass');
+    expect(result.resultsByCheckId.get('check-b')).toMatchObject({
+      id: 'check-b',
+      status: 'unknown',
+      confidence: 'LOW'
+    });
+    expect(result.resultsByCheckId.get('check-b')?.rationale).toContain('outside scan scope');
+    expect(result.resultsByCheckId.get('check-b')?.rationale).toContain('changed lines 1');
   });
 
   it('marks duplicate or missing batch ids as inconclusive without discarding valid entries', async () => {

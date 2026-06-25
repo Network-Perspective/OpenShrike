@@ -125,7 +125,15 @@ const savedScanScopeSchema = z.object({
   kind: z.enum(['uncommitted', 'commit', 'branch', 'pr', 'full']),
   label: z.string().trim().min(1),
   files: z.array(z.string().trim().min(1)),
-  isFullRepository: z.boolean()
+  isFullRepository: z.boolean(),
+  fileCoverage: z.array(z.object({
+    filePath: z.string().trim().min(1),
+    wholeFile: z.boolean(),
+    lineRanges: z.array(z.object({
+      startLine: z.number().int().min(1),
+      endLine: z.number().int().min(1)
+    }))
+  })).optional()
 });
 
 const dockerFixRequestSchema = z.object({

@@ -6,6 +6,9 @@ Review scope: uncommitted changes.
 Scoped file allowlist (1):
 - src/auth.ts
 
+Allowed evidence anchors (+/- 3 nearby lines):
+- src/auth.ts: 1-4
+
 Best-practive check definition markdown:
 ---
 # E2E-SCAN-001: Validate auth token export
@@ -35,16 +38,18 @@ Rules:
 - Keep evidence to at most 20 items.
 - Keep remediation to at most 20 items.
 - If scope is not full repository, evidence paths MUST come from the scoped file allowlist above.
-- If the relevant evidence is outside the scoped file allowlist, return status="unknown".
+- For files listed under allowed evidence anchors, evidence lines MUST intersect those anchors or fall within +/- 3 nearby lines.
+- Entries marked `whole file` may use any line in that file.
+- If the relevant evidence is outside the scoped file allowlist or allowed evidence anchors, return status="unknown".
 - Do not cite or mention out-of-scope file paths in evidence, rationale, or remediation.
 - Treat the captured scope evidence at the end of this prompt as authoritative for scope discovery.
-- Do not rerun `git status`, `git diff`, `git show`, or `git log` to redefine scope. Use the scoped file allowlist and attached scope capture instead.
+- Do not rerun `git status`, `git diff`, `git show`, or `git log` to redefine scope. Use the scoped file allowlist, allowed evidence anchors, and attached scope capture instead.
 - status=unknown only when the check is not applicable or evidence is insufficient.
 
 Authoritative scope evidence:
 The commands below were already executed by OpenShrike to define this review scope.
 Reuse this captured output instead of rerunning git scope-discovery commands.
-If you need exact current line numbers, you may open files from the scoped file allowlist only.
+If you need exact current line numbers, you may open files from the scoped file allowlist only and keep evidence within the allowed anchors above when they are provided.
 
 Scope capture 1: Tracked changes relative to HEAD
 Command:

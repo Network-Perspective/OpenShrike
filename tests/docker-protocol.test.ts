@@ -85,7 +85,8 @@ describe('docker protocol', () => {
         kind: 'full',
         label: 'full repository',
         files: [],
-        isFullRepository: true
+        isFullRepository: true,
+        fileCoverage: []
       },
       agent: 'shrike-fixer',
       model: 'azure/gpt-5.4',
@@ -96,6 +97,7 @@ describe('docker protocol', () => {
     expect(request.logPath).toBe('/io/fix.log.jsonl');
     expect(request.request.runtimeMode).toBe('docker');
     expect(request.check.id).toBe('check-a');
+    expect(request.scope?.fileCoverage).toEqual([]);
   });
 
   it('rejects malformed report payloads', () => {

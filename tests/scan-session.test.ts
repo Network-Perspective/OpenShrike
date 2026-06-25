@@ -334,10 +334,28 @@ describe('createNativeScanSession', () => {
       kind: 'uncommitted' as const,
       label: 'uncommitted changes',
       files: ['src/a.ts', 'tests/a.test.ts'],
-      isFullRepository: false
+      isFullRepository: false,
+      fileCoverage: [
+        {
+          filePath: 'src/a.ts',
+          wholeFile: false,
+          lineRanges: [
+            {
+              startLine: 10,
+              endLine: 12
+            }
+          ]
+        }
+      ]
     };
-    mockEvaluateCheck.mockImplementation(async ({scopeContext}: {scopeContext: {files: string[]}}) => {
+    mockEvaluateCheck.mockImplementation(async ({scopeContext}: {
+      scopeContext: {
+        files: string[];
+        fileCoverage?: Array<{filePath: string; wholeFile: boolean; lineRanges: Array<{startLine: number; endLine: number}>}>;
+      };
+    }) => {
       expect(scopeContext.files).toEqual(savedScope.files);
+      expect(scopeContext.fileCoverage).toEqual(savedScope.fileCoverage);
       return makeResult('check-a', 'pass');
     });
 

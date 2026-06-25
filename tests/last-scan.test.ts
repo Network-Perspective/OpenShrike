@@ -51,6 +51,64 @@ describe('last scan state', () => {
 
     await expect(loadLastScanState(repoRoot)).rejects.toThrow(/Run `shrike scan` first/i);
   });
+
+  it('round-trips scoped file coverage when provided', async () => {
+    const repoRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'openshrike-last-scan-coverage-'));
+    tempDirectories.push(repoRoot);
+    const report = makeReport(repoRoot);
+    const request: SavedScanRequest = {
+      checkId: 'check-a',
+      policyId: null,
+      projectChecksDir: null,
+      scanScope: 'uncommitted',
+      scanTarget: null,
+      runtimeMode: 'native'
+    };
+
+    await saveLastScanState({
+      report,
+      request,
+      scope: {
+        kind: 'uncommitted',
+        label: 'uncommitted changes',
+        files: ['src/index.ts'],
+        isFullRepository: false,
+        fileCoverage: [
+          {
+            filePath: 'src/index.ts',
+            wholeFile: false,
+            lineRanges: [
+              {
+                startLine: 4,
+                endLine: 6
+              }
+            ]
+          }
+        ]
+      }
+    });
+
+    const loaded = await loadLastScanState(repoRoot);
+
+    expect(loaded.state.scope).toEqual({
+      kind: 'uncommitted',
+      label: 'uncommitted changes',
+      files: ['src/index.ts'],
+      isFullRepository: false,
+      fileCoverage: [
+        {
+          filePath: 'src/index.ts',
+          wholeFile: false,
+          lineRanges: [
+            {
+              startLine: 4,
+              endLine: 6
+            }
+          ]
+        }
+      ]
+    });
+  });
 });
 
 function makeReport(repoRoot: string): ScanReport {

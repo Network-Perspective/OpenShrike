@@ -899,6 +899,8 @@ function expectPhase1Prompt(request: MockAiRequest, fixture: Phase1ScanFixture):
   expect(request.promptText).toContain('Ensure the changed auth module still exports `validateAuthToken`');
   expect(request.promptText).toContain('Scoped file allowlist (1):');
   expect(request.promptText).toContain(`- ${fixture.changedFilePath}`);
+  expect(request.promptText).toContain('Allowed evidence anchors (+/- 3 nearby lines):');
+  expect(request.promptText).toContain(`- ${fixture.changedFilePath}: 1-4`);
   expect(request.promptText).toContain('Authoritative scope evidence:');
   expect(request.promptText).toContain('Tracked changes relative to HEAD');
   expect(request.promptText).toContain('+  const normalized = token.trim();');

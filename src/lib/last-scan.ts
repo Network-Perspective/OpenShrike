@@ -41,7 +41,15 @@ const savedScanStateSchema = z.object({
     kind: z.enum(['uncommitted', 'commit', 'branch', 'pr', 'full']),
     label: z.string().trim().min(1),
     files: z.array(z.string().trim().min(1)),
-    isFullRepository: z.boolean()
+    isFullRepository: z.boolean(),
+    fileCoverage: z.array(z.object({
+      filePath: z.string().trim().min(1),
+      wholeFile: z.boolean(),
+      lineRanges: z.array(z.object({
+        startLine: z.number().int().min(1),
+        endLine: z.number().int().min(1)
+      }))
+    })).optional()
   }).optional(),
   report: z.object({
     bundle_id: z.string(),
@@ -243,7 +251,16 @@ function serializeSavedScanScope(scope: SavedScanScope | ScanScopeContext): Save
     kind: scope.kind,
     label: scope.label,
     files: [...scope.files],
-    isFullRepository: scope.isFullRepository
+    isFullRepository: scope.isFullRepository,
+    ...(scope.fileCoverage
+      ? {
+          fileCoverage: scope.fileCoverage.map(coverage => ({
+            filePath: coverage.filePath,
+            wholeFile: coverage.wholeFile,
+            lineRanges: coverage.lineRanges.map(range => ({...range}))
+          }))
+        }
+      : {})
   };
 }
 
