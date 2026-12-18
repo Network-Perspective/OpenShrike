@@ -150,15 +150,17 @@ async function executeResolvedScanCommand(
     await fs.writeFile(outputPath, `${bundle}\n`, 'utf8');
   }
 
+  let snapshotSaved = false;
   if (!options.lastScan) {
     const saveWarnings = await saveLastScanState({
       report,
       request: savedRequest
     });
     emitWarnings(saveWarnings);
+    snapshotSaved = saveWarnings.length === 0;
   }
 
-  if (!shouldUseUi && !reviewMarkdown) {
+  if (!shouldUseUi && !options.lastScan) {
     try {
       const reviewResult = await generateAndSaveReviewArtifacts({
         repoPath: report.repo.path,
@@ -168,7 +170,8 @@ async function executeResolvedScanCommand(
         model: options.model,
         fixAgent: options.fixAgent,
         fixModel: options.fixModel,
-        mockOpencode: options.mockOpencode
+        // Never start a host runtime for Docker scans or read an older snapshot after a failed save.
+        synthesize: snapshotSaved && options.runtimeMode === 'native' && !options.mockOpencode
       });
       emitWarnings(reviewResult.warnings);
       reviewMarkdown = reviewResult.markdown;

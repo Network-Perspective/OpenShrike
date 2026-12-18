@@ -250,6 +250,14 @@ shrike fix --help         # full reference
 
 - `--output markdown` is the default and emits human-readable reports and error messages.
 - `--output json` emits machine-readable reports and error envelopes.
+
+Headless scans (`shrike scan --no-ui`) also save a PR review in
+`.openshrike/review.md` and `.openshrike/review.json`. Markdown output includes
+the review; JSON stdout remains the original scan report. A native scan with
+failing checks makes an additional request to the configured model using the
+saved scan Markdown. Docker scans, scans without failures and failed synthesis
+use a local summary instead. `--last-scan` replays saved output without calling
+the model.
 - Exit code `0`: no failing checks.
 - Exit code `1`: command or runtime error.
 - Exit code `2`: one or more failing checks.

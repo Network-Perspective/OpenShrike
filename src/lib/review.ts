@@ -61,10 +61,11 @@ type ScanCheck = ScanReport['checks'][number];
 
 export interface GenerateAndSaveReviewArtifactsOptions extends Pick<
   ScanCommandOptions,
-  'configPath' | 'agent' | 'model' | 'fixAgent' | 'fixModel' | 'mockOpencode'
+  'configPath' | 'agent' | 'model' | 'fixAgent' | 'fixModel'
 > {
   repoPath: string;
   report: ScanReport;
+  synthesize: boolean;
 }
 
 export async function generateAndSaveReviewArtifacts(
@@ -76,7 +77,7 @@ export async function generateAndSaveReviewArtifacts(
 }> {
   const warnings: string[] = [];
   const reviewPaths = await resolveReviewPaths(options.repoPath);
-  const review = options.report.summary.failed === 0
+  const review = !options.synthesize || options.report.summary.failed === 0
     ? buildFallbackReviewReport(options.report)
     : await resolveReviewReport(options, warnings);
 
@@ -265,9 +266,9 @@ async function synthesizeReviewWithFallback(
 ): Promise<ReviewReport> {
   try {
     return await synthesizeReviewWithOpenCode(options, lastScanMarkdown);
-  } catch (error) {
+  } catch {
     warnings.push(
-      `Failed to synthesize review artifacts with OpenCode: ${error instanceof Error ? error.message : String(error)}. Wrote a fallback review instead.`
+      'Failed to synthesize review artifacts with OpenCode. Using a fallback review instead.'
     );
     return buildFallbackReviewReport(options.report, {
       overview: 'OpenShrike generated this review directly from the raw scan report because review synthesis failed.'
@@ -287,7 +288,7 @@ async function resolveReviewReport(
     return null;
   });
 
-  return options.mockOpencode || !lastScanMarkdown
+  return !lastScanMarkdown
     ? buildFallbackReviewReport(options.report, {
         ...(lastScanMarkdown === null
           ? {

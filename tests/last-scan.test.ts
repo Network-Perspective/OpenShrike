@@ -35,7 +35,10 @@ describe('last scan state', () => {
       runtimeMode: 'native'
     };
 
+    const reviews = ['review.json', 'review.md'].map(name => path.join(repoRoot, '.openshrike', name));
+    for (const file of reviews) await fs.writeFile(file, 'previous review');
     const warnings = await saveLastScanState({report, request});
+    for (const file of reviews) await expect(fs.access(file)).rejects.toMatchObject({code: 'ENOENT'});
     const loaded = await loadLastScanState(repoRoot);
 
     expect(warnings).toEqual([]);

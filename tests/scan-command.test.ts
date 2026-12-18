@@ -527,7 +527,17 @@ describe('executeScanCommand', () => {
     expect(exitCode).toBe(2);
     expect(mockRunScan).not.toHaveBeenCalled();
     expect(mockSaveLastScanState).not.toHaveBeenCalled();
+    expect(mockGenerateAndSaveReviewArtifacts).not.toHaveBeenCalled();
     expect(stderrSpy).toHaveBeenCalledWith('OpenShrike warning: stale report\n');
+  });
+
+  it('uses deterministic review output instead of starting OpenCode on the Docker host', async () => {
+    const repoRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'openshrike-scan-docker-review-'));
+    tempDirectories.push(repoRoot);
+    mockResolveScanOptions.mockResolvedValue(makeOptions(repoRoot, {runtimeMode: 'docker', checkId: 'check-a'}));
+    mockRunScan.mockResolvedValue(makeLoadedState(repoRoot).state.report);
+    await executeScanCommand({repoPath: repoRoot});
+    expect(mockGenerateAndSaveReviewArtifacts).toHaveBeenCalledWith(expect.objectContaining({synthesize: false}));
   });
 
   it('appends synthesized review markdown in headless markdown mode', async () => {
