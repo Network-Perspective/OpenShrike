@@ -535,7 +535,7 @@ function compareStatus(left: FindingStatus, right: FindingStatus): number {
   return order[left] - order[right];
 }
 
-function cloneFinding(finding: Finding): Finding {
+export function cloneFinding(finding: Finding): Finding {
   return {
     ...finding,
     remediation: [...finding.remediation],

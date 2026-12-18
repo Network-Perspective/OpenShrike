@@ -61,7 +61,7 @@ describe('findToolRoot', () => {
       envToolRoot: null,
       cwd: workingDir,
       argv1: symlinkPath
-    })).toBe(packageRoot);
+    })).toBe(await fs.realpath(packageRoot));
   });
 
   it('prefers OPENSHRIKE_TOOL_ROOT when explicitly provided', async () => {

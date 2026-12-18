@@ -1,4 +1,5 @@
 import {
+  cloneFinding,
   cloneScanState,
   createScanStateSnapshot,
   findFindingById,
@@ -49,7 +50,7 @@ export class OpenShrikeExtensionModel {
   }
 
   getSortedFindings(): Finding[] {
-    return sortFindings(this.state.findings, this.sortMode);
+    return sortFindings(this.state.findings, this.sortMode).map(cloneFinding);
   }
 
   getSelectedFinding(): Finding | null {
@@ -57,11 +58,12 @@ export class OpenShrikeExtensionModel {
       return null;
     }
 
-    return findFindingById(this.state, this.selectedFindingId);
+    return this.getFindingById(this.selectedFindingId);
   }
 
   getFindingById(findingId: string): Finding | null {
-    return findFindingById(this.state, findingId);
+    const finding = findFindingById(this.state, findingId);
+    return finding ? cloneFinding(finding) : null;
   }
 
   setState(nextState: ScanState): void {

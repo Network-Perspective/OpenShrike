@@ -83,7 +83,7 @@ export function reduceRuntimeEvent(
     }
     case 'permission.replied': {
       const properties = runtimeEvent.properties as {permissionID?: string; response?: string} | undefined;
-       pushItem(next, 'event', `permission ${properties?.permissionID ?? 'unknown'}: replied`);
+      pushItem(next, 'event', `permission ${properties?.permissionID ?? 'unknown'}: replied`);
       break;
     }
     case 'command.executed': {

@@ -13,10 +13,18 @@ afterEach(async () => {
   ));
 });
 
+async function createFixtureRepo(): Promise<string> {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'openshrike-last-scan-'));
+  tempDirectories.push(root);
+  // Never save to an ancestor project when TMPDIR is inside a checkout.
+  await fs.mkdir(path.join(root, '.openshrike'));
+  await fs.writeFile(path.join(root, '.openshrike', 'project.json'), '{}');
+  return root;
+}
+
 describe('last scan state', () => {
   it('saves and loads the last completed report', async () => {
-    const repoRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'openshrike-last-scan-'));
-    tempDirectories.push(repoRoot);
+    const repoRoot = await createFixtureRepo();
     const report = makeReport(repoRoot);
     const request: SavedScanRequest = {
       checkId: 'check-a',
@@ -46,8 +54,7 @@ describe('last scan state', () => {
   });
 
   it('fails clearly when the saved state file is missing', async () => {
-    const repoRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'openshrike-last-scan-missing-'));
-    tempDirectories.push(repoRoot);
+    const repoRoot = await createFixtureRepo();
 
     await expect(loadLastScanState(repoRoot)).rejects.toThrow(/Run `shrike scan` first/i);
   });

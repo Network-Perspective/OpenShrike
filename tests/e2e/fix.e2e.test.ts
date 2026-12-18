@@ -102,6 +102,8 @@ describe('fix terminal e2e', () => {
       expect(recheckPrompt?.body.system).toBe(expectedScanSystemPrompt);
       expect(recheckPrompt?.promptText).toContain(`Check id: ${fixture.checkId}`);
       expect(recheckPrompt?.promptText).toContain(fixture.checkDefinition);
+      expect(recheckPrompt?.promptText).toContain('Recheck baseline:');
+      expect(recheckPrompt?.promptText).toContain('Trim the token before testing its length.');
       expect(recheckPrompt?.promptText).toContain('Scoped file allowlist (1):');
       expect(recheckPrompt?.promptText).toContain(`- ${fixture.changedFilePath}`);
     } finally {
