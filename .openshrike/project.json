@@ -9,20 +9,20 @@
       "src/**/*.ts"
     ],
     "opencodeSetup": "existing-config",
-    "seedPolicyId": "lang-typescript",
+    "seedPolicyId": "baseline-lang-typescript",
     "seedPolicyIds": [
-      "lang-typescript",
-      "shared-foundation"
+      "baseline-lang-typescript",
+      "lang-typescript"
     ]
   },
   "runtime": {
     "configPath": ".openshrike/opencode.json",
     "scanAgent": "shrike-checker",
-    "scanModel": "azure/gpt-5.4-mini",
+    "scanModel": "openai/gpt-6-luna",
     "fixAgent": "shrike-fixer",
-    "fixModel": "azure/gpt-5.4",
+    "fixModel": "openai/gpt-6.3-astra",
     "mode": "native",
-    "parallelism": 10
+    "parallelism": "auto"
   },
   "scan": {
     "defaultKind": "project-checks",

@@ -1,27 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-    "provider": {
-    "azure": {
-      "npm": "@ai-sdk/azure",
-      "name": "Azure OpenAI",
-      "models": {
-        "azure/gpt-5.3-codex": {
-          "name": "gpt-5.3-codex"
-        },
-        "azure/gpt-5.4-pro": {
-          "name": "gpt-5.4-pro"
-        },
-        "azure/gpt-5.4-mini": {
-          "name": "gpt-5.4-mini"
-        }
-      },
-      "options": {
-        "apiKey": "{env:AZURE_OPENAI_API_KEY}",
-        "resourceName": "{env:AZURE_RESOURCE_PREFIX}"
-      }
-    }
-  },
-  "model": "azure/gpt-5.4-mini",
+  "model": "openai/gpt-6-luna",
   "permission": {
     "bash": "allow",
     "edit": "deny",
@@ -32,7 +11,7 @@
   "agent": {
     "shrike-checker": {
       "description": "Runs OpenShrike checks in a read-only review session.",
-      "model": "azure/gpt-5.4-mini",
+      "model": "openai/gpt-6-luna",
       "permission": {
         "bash": "allow",
         "edit": "deny",
@@ -43,7 +22,7 @@
     },
     "shrike-fixer": {
       "description": "Fixes a single OpenShrike finding and may edit repository files.",
-      "model": "azure/gpt-5.4",
+      "model": "openai/gpt-6.3-astra",
       "permission": {
         "bash": "allow",
         "edit": "allow",

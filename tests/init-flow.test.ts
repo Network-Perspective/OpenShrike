@@ -277,6 +277,31 @@ describe('runInitCommand', () => {
     expect(projectConfig.config.init.detectedFrom).toEqual(['repository layout']);
   });
 
+  it('merges configured and CLI models and keeps configured models if discovery fails', async () => {
+    const {discoverOpenCodeSetup} = await import('../src/lib/init/discovery.js');
+    const {binaryPath, homeRoot} = await makeDiscoveredOpenCodeHome({
+      models: ['azure/custom', 'azure/shared'],
+      defaultModel: 'azure/custom',
+      authPresent: true,
+      includeBinary: true
+    });
+    useHome(homeRoot, path.dirname(binaryPath));
+    mockSpawn.mockImplementationOnce(() => createSuccessfulProcessChild('openai/extra\nazure/shared\n'));
+
+    expect(await discoverOpenCodeSetup(actualToolRoot, homeRoot)).toMatchObject({
+      status: 'ready',
+      defaultModel: 'azure/custom',
+      providers: ['azure', 'openai'],
+      models: ['azure/custom', 'azure/shared', 'openai/extra']
+    });
+
+    mockSpawn.mockImplementationOnce(() => { throw new Error('OpenCode unavailable'); });
+    expect(await discoverOpenCodeSetup(actualToolRoot, homeRoot)).toMatchObject({
+      status: 'ready',
+      models: ['azure/custom', 'azure/shared']
+    });
+  });
+
   it('continues from auth-only OpenCode setup and writes the selected model to the repo-local config', async () => {
     const repoRoot = await makeTypescriptRepo();
     const {binaryPath, homeRoot} = await makeDiscoveredOpenCodeHome({
