@@ -7,7 +7,7 @@ check-count: 36
 
 # Policy: Go Code Review Benchmark Eval Policy
 
-Benchmark-tuned cross-language policy for `withmartian/code-review-benchmark`. It selects a narrower subset of `shared-foundation`, adds the generic `review-001` check, and includes every shared broad-review `bp-*-999` sweep so benchmark runs stay focused on high-signal, PR-introduced defects instead of the full OpenShrike governance surface. Use it when you want tighter precision for comment-oriented evals or a shared fallback narrower than `baseline-shared-foundation`.
+Benchmark-tuned cross-language policy for `withmartian/code-review-benchmark`. It selects a narrower subset of `shared-foundation`, adds Go-specific checks, and includes every shared broad-review `bp-*-999` sweep so benchmark runs stay focused on high-signal, PR-introduced defects instead of the full OpenShrike governance surface. Use it when you want tighter precision for comment-oriented evals or a shared fallback narrower than `baseline-shared-foundation`.
 
 ## Checks
 

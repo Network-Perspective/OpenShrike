@@ -11,6 +11,8 @@ Benchmark-tuned cross-language policy for `withmartian/code-review-benchmark`. I
 
 ## Checks
 
+- [review-001](../extended/review/review-001-concrete-pr-introduced-defects.md) — Changed code does not introduce concrete, review-worthy defects.
+
 ### Security
 - [sec-006](../checks/shared/sec/sec-006-boundary-auth-and-principal-scoping.md) — Protected operations enforce authentication, authorization, and principal scoping at the boundary.
 - [bp-sec-001](../checks/shared/sec/bp-sec-001-boundary-input-validation.md) — External input is validated at trust boundaries.
