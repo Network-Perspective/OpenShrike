@@ -300,7 +300,7 @@ describe('scan terminal e2e', () => {
       const exit = await session.waitForExit(30_000);
       expect(exit.exitCode).toBe(2);
       expectPhase1Prompt(expectSingleScanRequest(mockServer), fixture);
-      expect(getReviewRequests(mockServer)).toHaveLength(1);
+      expect(getReviewRequests(mockServer), session.rawOutput()).toHaveLength(1);
 
       const report = extractJsonReport(session.rawOutput());
       expect(report.bundle_id).toBe('project-checks');
