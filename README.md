@@ -304,6 +304,11 @@ npm test
 The `./shrike` launcher uses `tsx src/cli.ts` when available and falls back to
 `dist/cli.js`.
 
+Keep shared scan, fix, and configuration logic in `src/lib`. The CLI wires
+`src/commands` to the Ink interface in `src/ui`; headless workers skip the UI.
+The VS Code extension in `src/vscode` uses the library directly, not the CLI.
+Run `npx vitest run tests/architecture.test.ts` to check imports and cycles.
+
 ### Publishing a bundle
 
 Create a local framework bundle:

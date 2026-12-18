@@ -1,4 +1,4 @@
-import {InitCommandCancelledError, runInitCommand} from '../lib/init.js';
+import {InitCommandCancelledError, runInitCommand} from './init-flow.js';
 
 export async function executeInitCommand(options: {force: boolean}): Promise<number> {
   try {

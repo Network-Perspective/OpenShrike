@@ -24,7 +24,7 @@ vi.mock('node:child_process', () => ({
   spawn: mockSpawn
 }));
 
-const {runInitCommand} = await import('../src/lib/init.js');
+const {runInitCommand} = await import('../src/commands/init-flow.js');
 
 type ScreenHandler = (
   spec: InitScreenSpec<string>,

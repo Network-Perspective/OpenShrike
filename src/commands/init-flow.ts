@@ -1,8 +1,8 @@
 import {spawn} from 'node:child_process';
 import path from 'node:path';
-import {DEFAULT_OUTPUT, DEFAULT_PARALLELISM, DEFAULT_RUNTIME_MODE} from './constants.js';
-import {listPolicyCatalog} from './policies.js';
-import {findToolRoot} from './project-root.js';
+import {DEFAULT_OUTPUT, DEFAULT_PARALLELISM, DEFAULT_RUNTIME_MODE} from '../lib/constants.js';
+import {listPolicyCatalog} from '../lib/policies.js';
+import {findToolRoot} from '../lib/project-root.js';
 import {
   createInitUiSession,
   InitUiCancelledError,
@@ -19,11 +19,11 @@ import type {
   InitWizardContext,
   OpenCodeDiscoveryAction,
   OpenCodeInstallAction
-} from './init/state.js';
-import {detectProjectType, rankPoliciesForProject} from './init/project-detect.js';
-import {discoverExistingInit, discoverOpenCodeSetup, findRepoRoot, getOpenCodeInstallOptions} from './init/discovery.js';
-import {writeShrikeInitFiles, type InitWriteResult, type InitWriteScope, type ProjectConfigPatch} from './init/write.js';
-import type {ParallelismValue, RuntimeMode, ShrikeProjectConfig} from './types.js';
+} from '../lib/init/state.js';
+import {detectProjectType, rankPoliciesForProject} from '../lib/init/project-detect.js';
+import {discoverExistingInit, discoverOpenCodeSetup, findRepoRoot, getOpenCodeInstallOptions} from '../lib/init/discovery.js';
+import {writeShrikeInitFiles, type InitWriteResult, type InitWriteScope, type ProjectConfigPatch} from '../lib/init/write.js';
+import type {ParallelismValue, RuntimeMode, ShrikeProjectConfig} from '../lib/types.js';
 
 export interface InitCommandOptions {
   cwd: string;

@@ -13,7 +13,7 @@ import {
   normalizeCliError,
   renderCliError,
   resolveCliOutputFormatFromArgv
-} from './lib/cli-error.js';
+} from './commands/cli-error.js';
 import {discoverDefaultPullRequestTargetSync} from './lib/scope.js';
 import type {ScanCommandOptions} from './lib/types.js';
 

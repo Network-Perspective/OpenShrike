@@ -8,11 +8,11 @@ import {
 } from '../lib/bundle.js';
 import {resolveCheckTitles} from '../lib/checks.js';
 import {
-  CliError,
   normalizeCliError,
   renderCliError,
   resolveScanOutputFormat
-} from '../lib/cli-error.js';
+} from './cli-error.js';
+import {CliError} from '../lib/cli-error.js';
 import {
   buildEmptyScopeFallbackOptions,
   type EmptyScopeFallbackAction,

@@ -2,7 +2,7 @@ import {
   normalizeCliError,
   renderCliError,
   resolveScanOutputFormat
-} from '../lib/cli-error.js';
+} from './cli-error.js';
 import {fixAndRecheckCheck, updateReportCheck} from '../lib/fix.js';
 import {resolveCheckTitles} from '../lib/checks.js';
 import {createSavedScanRequest, loadLastScanState, saveLastScanState} from '../lib/last-scan.js';

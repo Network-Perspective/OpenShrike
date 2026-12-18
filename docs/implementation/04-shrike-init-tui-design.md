@@ -6,7 +6,7 @@ Scope: `shrike init`
 
 Primary implementation:
 
-- `src/lib/init.ts`
+- `src/commands/init-flow.ts`
 - `src/lib/init/discovery.ts`
 - `src/lib/init/project-detect.ts`
 - `src/lib/init/write.ts`
@@ -184,7 +184,7 @@ adjacent baseline policies, then `baseline-shared-foundation`.
 
 ## Implemented State Machine
 
-The wizard is a single loop over `InitScreen` in `src/lib/init.ts`.
+The wizard is a single loop over `InitScreen` in `src/commands/init-flow.ts`.
 
 ### `existing-init`
 
