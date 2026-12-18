@@ -28,10 +28,10 @@ Changes to request or response boundaries, serialized contracts, and protocol me
 Applies when the diff changes a public API operation, serialized payload, database serialization boundary, queue message, or protocol message, and the repository contains executable tests for that boundary. Return `unknown` when the test harness for that boundary is outside visible scope.
 
 ## What to inspect
-Look at changed routes, payload serializers, protocol adapters, integration or contract tests, and whether assertions cover status, content type, structure, fields, and negative-path behavior through the real boundary.
+Look at changed routes, payload serializers, protocol adapters, integration or contract tests, and whether assertions cover the real boundary clients call, including the correct method, route shape, status, content type, structure, fields, and negative-path behavior.
 
 ## Pass criteria
-The changed boundary has executable tests that cover the contract shape and at least one meaningful behavior or rejection case. Assertions are strong enough to detect contract drift, not just reachability.
+The changed boundary has executable tests that cover the contract shape, including the real method and route shape, and at least one meaningful behavior or rejection case. Assertions are strong enough to detect contract drift, not just reachability.
 
 ## Fail criteria
 The diff changes a boundary contract but adds no corresponding contract coverage, or adds only smoke assertions that would miss the changed shape, fields, or rejection behavior.

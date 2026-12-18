@@ -20,13 +20,13 @@ Make requests and jobs diagnosable by emitting one machine-parseable record or r
 Applies when the diff adds or changes production request handlers, workers, queue consumers, or cron jobs that emit telemetry.
 
 ## What to inspect
-Entrypoints, structured log payloads, root spans, duration fields, outcome fields, and request or job identifiers.
+Entrypoints, structured log payloads, root spans, duration fields, outcome fields, request or job identifiers, and metric label dimensions for stable, schema-consistent identifiers, including consistent tag keys and cardinality across metrics for the same work unit, rather than object names.
 
 ## Pass criteria
-Each changed production work unit emits structured completion telemetry with duration, outcome, and a stable correlation identifier.
+Each changed production work unit emits structured completion telemetry with duration, outcome, and a stable correlation identifier, correctly attributed to the operation or backend that actually completed or failed.
 
 ## Fail criteria
-The diff emits only narrative log lines or aggregate counters for a work unit, or completion telemetry omits duration, outcome, or stable identifiers.
+The diff emits only narrative log lines or aggregate counters for a work unit, or completion telemetry omits duration, outcome, stable identifiers, or correct attribution to the operation or backend that actually completed or failed.
 
 ## Do not flag
 Low-level helpers already inside an instrumented parent unit of work.

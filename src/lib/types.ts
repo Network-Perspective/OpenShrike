@@ -58,6 +58,50 @@ export interface ScanReport {
   checks: CheckResult[];
 }
 
+export type ReviewSeverity = 'error' | 'warning' | 'notice';
+
+export interface ReviewComment {
+  path: string;
+  line: number;
+  body: string;
+}
+
+export interface ReviewFinding {
+  id: string;
+  title: string;
+  severity: ReviewSeverity;
+  summary: string;
+  check_ids: string[];
+  evidence: string[];
+  remediation: string[];
+  comments: ReviewComment[];
+}
+
+export interface ReviewInlineComment extends ReviewComment {
+  finding_id: string;
+  severity: ReviewSeverity;
+  remediation: string[];
+}
+
+export interface ReviewReport {
+  version: 1;
+  generatedAt: string;
+  repo: RepoInfo;
+  source: {
+    last_scan_json: string;
+    last_scan_markdown: string;
+  };
+  overview: string | null;
+  summary: {
+    source_failed_checks: number;
+    total_findings: number;
+    total_comments: number;
+  };
+  body: string;
+  findings: ReviewFinding[];
+  comments: ReviewInlineComment[];
+}
+
 export interface PolicyDefinition {
   id: string;
   version: string;
@@ -75,11 +119,23 @@ export interface ScanScopeEvidence {
   commands: ScanScopeCommandCapture[];
 }
 
+export interface ScanScopeLineRange {
+  startLine: number;
+  endLine: number;
+}
+
+export interface ScanScopeFileCoverage {
+  filePath: string;
+  wholeFile: boolean;
+  lineRanges: ScanScopeLineRange[];
+}
+
 export interface ScanScopeContext {
   kind: ScanScopeKind;
   label: string;
   files: string[];
   isFullRepository: boolean;
+  fileCoverage?: ScanScopeFileCoverage[] | undefined;
   scopeEvidence?: ScanScopeEvidence | undefined;
 }
 
@@ -133,6 +189,7 @@ export interface ScanCommandOptions {
   checkId?: string | undefined;
   policyId?: string | undefined;
   projectChecksDir?: string | undefined;
+  recheckBaseline?: CheckResult | undefined;
   repoPath: string;
   outputFormat: OutputFormat;
   agent?: string | undefined;
@@ -207,6 +264,7 @@ export interface SavedScanScope {
   label: string;
   files: string[];
   isFullRepository: boolean;
+  fileCoverage?: ScanScopeFileCoverage[] | undefined;
 }
 
 export interface SavedLastScanState {

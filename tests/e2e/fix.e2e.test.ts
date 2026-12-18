@@ -35,7 +35,7 @@ describe('fix terminal e2e', () => {
       const exit = await session.waitForExit(30_000);
       expect(exit.exitCode).toBe(0);
 
-      const report = extractJsonValue<ScanReport>(session.rawOutput());
+      const report = extractJsonValue(session.rawOutput(), isScanReport);
       expect(report.bundle_id).toBe('project-checks');
       expect(report.summary.total_checks).toBe(1);
       expect(report.summary.passed).toBe(1);
@@ -53,10 +53,9 @@ describe('fix terminal e2e', () => {
       await expect(fs.readFile(path.join(fixture.repoRoot, fixture.changedFilePath), 'utf8'))
         .resolves.toBe(fixture.fixedSource);
 
-      const savedReport = extractJsonValue<{
-        report: ScanReport;
-      }>(
-        await fs.readFile(path.join(fixture.repoRoot, '.openshrike', 'last-scan.json'), 'utf8')
+      const savedReport = extractJsonValue(
+        await fs.readFile(path.join(fixture.repoRoot, '.openshrike', 'last-scan.json'), 'utf8'),
+        hasReport
       );
       expect(savedReport.report.summary.passed).toBe(1);
       expect(savedReport.report.summary.failed).toBe(0);
@@ -103,6 +102,8 @@ describe('fix terminal e2e', () => {
       expect(recheckPrompt?.body.system).toBe(expectedScanSystemPrompt);
       expect(recheckPrompt?.promptText).toContain(`Check id: ${fixture.checkId}`);
       expect(recheckPrompt?.promptText).toContain(fixture.checkDefinition);
+      expect(recheckPrompt?.promptText).toContain('Recheck baseline:');
+      expect(recheckPrompt?.promptText).toContain('Trim the token before testing its length.');
       expect(recheckPrompt?.promptText).toContain('Scoped file allowlist (1):');
       expect(recheckPrompt?.promptText).toContain(`- ${fixture.changedFilePath}`);
     } finally {
@@ -120,10 +121,10 @@ async function readJsonLines(filePath: string): Promise<Array<Record<string, unk
     .split(/\r?\n/u)
     .map(line => line.trim())
     .filter(Boolean)
-    .map(line => JSON.parse(line) as Record<string, unknown>);
+    .map(line => parseJson(line, isRecord));
 }
 
-function extractJsonValue<T>(rawOutput: string): T {
+function extractJsonValue<T>(rawOutput: string, isValue: (value: unknown) => value is T): T {
   const start = rawOutput.indexOf('{');
   const end = rawOutput.lastIndexOf('}');
 
@@ -131,5 +132,40 @@ function extractJsonValue<T>(rawOutput: string): T {
     throw new Error(`Could not locate a JSON value in terminal output:\n${rawOutput}`);
   }
 
-  return JSON.parse(rawOutput.slice(start, end + 1)) as T;
+  return parseJson(rawOutput.slice(start, end + 1), isValue);
+}
+
+function parseJson<T>(raw: string, isValue: (value: unknown) => value is T): T {
+  const parsed: unknown = JSON.parse(raw);
+  if (!isValue(parsed)) {
+    throw new Error('Parsed JSON had an unexpected shape.');
+  }
+
+  return parsed;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isScanReport(value: unknown): value is ScanReport {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  const summary = value.summary;
+  return typeof value.bundle_id === 'string'
+    && typeof value.policy_version === 'string'
+    && isRecord(value.repo)
+    && typeof value.repo.path === 'string'
+    && isRecord(summary)
+    && typeof summary.total_checks === 'number'
+    && typeof summary.passed === 'number'
+    && typeof summary.failed === 'number'
+    && typeof summary.unknown === 'number'
+    && Array.isArray(value.checks);
+}
+
+function hasReport(value: unknown): value is {report: ScanReport} {
+  return isRecord(value) && isScanReport(value.report);
 }

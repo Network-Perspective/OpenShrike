@@ -20,7 +20,7 @@ sources:
 Avoid collapsing missingness into a valid business or model value.
 
 ## Applicability
-Applies to feature engineering, ETL cleanup, and imputation logic. Return `unknown` when missing-value handling is hidden.
+Applies to feature engineering, ETL cleanup, imputation logic, UI/form or request-state modeling, and external integration data handling such as normalized API responses or credential sync. Return `unknown` when missing-value handling is hidden.
 
 ## What to inspect
 Imputers, fill defaults, sentinel values, missingness indicator columns, and schema nullability.
@@ -29,7 +29,7 @@ Imputers, fill defaults, sentinel values, missingness indicator columns, and sch
 Missing values remain distinguishable through explicit nulls, sentinels outside the valid domain, or paired missingness indicators.
 
 ## Fail criteria
-Missing values are replaced with ordinary real values such as `0`, empty strings, or valid categories without any way to tell they were absent.
+Missing values are replaced with ordinary real values such as `0`, `0.0`, empty strings, valid categories, or placeholder-looking tokens that are then treated as real data, without any way to tell they were absent.
 
 ## Do not flag
 Domains where the replacement value is provably impossible and is documented as a sentinel.

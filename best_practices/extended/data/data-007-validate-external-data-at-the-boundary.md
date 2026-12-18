@@ -23,10 +23,10 @@ Applies to request payloads, files, env vars, queue messages, and other untyped 
 Boundary parsers, schema decoders, validation wrappers, typed DTO creation, and downstream use of raw input.
 
 ## Pass criteria
-External values are parsed into a constrained internal type or validated object before business or persistence logic runs.
+External values are parsed into a constrained internal type or validated object before business or persistence logic runs, with paired structures checked completely rather than only in one direction.
 
 ## Fail criteria
-Raw input crosses the boundary as loosely typed data and is checked piecemeal only after downstream use begins.
+Raw input crosses the boundary as loosely typed data, is checked piecemeal only after downstream use begins, or is validated in a one-sided or lockstep way that can miss surplus external tokens once the trusted side is exhausted.
 
 ## Do not flag
 Internal-only data flow between already validated domain objects.

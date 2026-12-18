@@ -165,6 +165,7 @@ export async function createPhase1ScanFixture(options: {
         ...(runtimeConfig.provider ?? {}),
         openai: {
           env: ['OPENAI_API_KEY'],
+          models: {'gpt-4o-mini': {name: 'Local test model'}},
           options: {
             baseURL: options.mockProviderBaseUrl
           }
@@ -211,6 +212,7 @@ export async function createPhase1ScanFixture(options: {
       XDG_DATA_HOME: path.join(homeRoot, '.local', 'share'),
       XDG_STATE_HOME: path.join(homeRoot, '.local', 'state'),
       XDG_CACHE_HOME: path.join(homeRoot, '.cache'),
+      OPENCODE_DISABLE_MODELS_FETCH: '1',
       OPENAI_API_KEY: 'dummy-openai-key',
       TERM: 'xterm-256color',
       NO_COLOR: '1',
@@ -242,6 +244,17 @@ export async function createPhase1ScanFakeOpencodeFixture(): Promise<Phase1ScanF
           evidence: [`${fixture.changedFilePath}:1`],
           rationale: 'The changed auth module still exports validateAuthToken and returns a boolean.',
           remediation: ['No action required.']
+        }, null, 2)
+      },
+      {
+        title: 'OpenShrike review synthesis',
+        promptIncludes: [
+          'Saved last-scan markdown:',
+          '# OpenShrike Last Scan'
+        ],
+        responseText: JSON.stringify({
+          summary: 'No actionable review findings remained after consolidation.',
+          findings: []
         }, null, 2)
       }
     ]

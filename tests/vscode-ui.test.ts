@@ -327,6 +327,21 @@ describe('VS Code checks HTML', () => {
   });
 });
 
+describe('VS Code extension model', () => {
+  it('keeps state isolated from callers and returned findings', () => {
+    const state = createSampleScanState();
+    const model = new OpenShrikeExtensionModel(state, 'BP-SEC-001');
+    const before = model.getState();
+    state.warnings.push('external change');
+    model.getSelectedFinding()!.remediation.push('external change');
+    model.getSortedFindings()[0]!.evidence.length = 0;
+    const view = model.getViewModel();
+    view.counts.total = -1;
+    view.selectedFinding!.remediation.push('external change');
+    expect(model.getState()).toEqual(before);
+  });
+});
+
 describe('VS Code checks view', () => {
   it('moves the visible count into the container title', () => {
     const model = new OpenShrikeExtensionModel(createSampleScanState(), 'BP-SEC-001');

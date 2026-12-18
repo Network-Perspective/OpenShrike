@@ -27,7 +27,7 @@ Denied-access handlers, suspicious validation failures, structured log fields, a
 Security-relevant denials and anomalies produce structured logs or audit events with enough context to tell who acted, what happened, what object or route was involved, and whether it succeeded or failed.
 
 ## Fail criteria
-The diff adds security-relevant rejection logic or custom security logs that are silent or too vague to investigate.
+The diff adds security-relevant rejection logic or custom security logs that are silent, too vague to investigate, or materially incorrect about the action or route involved.
 
 ## Do not flag
 Generic debug logs, centrally logged framework parse failures, or cases where visible shared middleware already adds the required context.

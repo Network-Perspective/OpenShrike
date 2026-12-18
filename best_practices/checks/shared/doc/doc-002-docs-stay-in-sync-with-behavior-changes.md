@@ -27,17 +27,18 @@ reference material, and runbooks. Missing docs turn valid code changes into
 integration mistakes, operational mistakes, and support burden.
 
 ## Applicability
-Applies when the diff changes a documented public contract, CLI, configuration
-surface, setup flow, build or test workflow, release or deprecation path, or
-other user-facing or operator-facing behavior, and the repository contains docs
-for that surface.
+Applies when the diff changes a documented public contract, internal API
+contract, CLI, configuration surface, setup flow, build or test workflow,
+release or deprecation path, or other user-facing or operator-facing behavior,
+and the repository contains docs or in-code API documentation for that surface.
 
 Return `unknown` if the change is internal-only or the repository has no
 maintained docs for the affected surface.
 
 ## What to inspect
-Changed public interfaces, commands, config keys, workflows, runbooks, and the
-README, docs pages, examples, or operational guides that describe those paths.
+Changed public interfaces, internal APIs, commands, config keys, workflows,
+runbooks, and the README, docs pages, examples, operational guides, docstrings,
+or type-adjacent API comments that describe those paths.
 
 ## Pass criteria
 - Relevant reference docs, examples, README sections, or operational docs are
@@ -48,6 +49,10 @@ README, docs pages, examples, or operational guides that describe those paths.
 ## Fail criteria
 - The diff changes a documented public or operational behavior, but no
   corresponding documentation update appears in the repository.
+- The diff changes a documented internal API contract, or changes the behavior
+  exercised by a test, but nearby docstrings, test docstrings, assertions,
+  or API comments still describe the old behavior, return shape, or
+  naming/token convention.
 - The diff updates docs, but the updated docs still describe removed names,
   old flags, or obsolete workflow steps.
 

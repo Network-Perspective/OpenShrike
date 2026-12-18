@@ -1,6 +1,4 @@
-export function renderExtensionErrorHtml(title: string, error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-
+export function renderExtensionErrorHtml(title: string, _error: unknown): string {
   return `
     <!DOCTYPE html>
     <html lang="en">
@@ -33,7 +31,7 @@ export function renderExtensionErrorHtml(title: string, error: unknown): string 
       </head>
       <body>
         <h1>${escapeHtml(title)}</h1>
-        <pre>${escapeHtml(message)}</pre>
+        <pre>OpenShrike could not complete that request.</pre>
       </body>
     </html>
   `;

@@ -30,10 +30,10 @@ Applies to Go request handlers, I/O paths, and background work spawned from requ
 Function signatures, stored contexts, derived contexts, background goroutines, and cancel calls.
 
 ## Pass criteria
-Request-scoped work accepts and forwards `context.Context` per call, derived contexts are canceled, and detached work uses its own deliberate lifetime instead of the request context.
+Request-scoped work accepts and forwards `context.Context` per call, derived contexts are canceled, and detached or best-effort side work uses its own deliberate lifetime instead of the request context or caller success path.
 
 ## Fail criteria
-The diff drops caller context, stores it in reusable structs, forgets to cancel derived contexts, or uses request context for detached background work.
+The diff drops caller context, stores it in reusable structs, forgets to cancel derived contexts, or uses request context for detached or best-effort background work in a way that can fail the main operation.
 
 ## Do not flag
 Purely synchronous helpers with no blocking or long-lived work.

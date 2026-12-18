@@ -41,7 +41,7 @@ sources:
 Mixed-version deployments and deployed clients must continue working until a deliberate versioned migration happens.
 
 ## Applicability
-Applies when the diff changes a published route, method, request or response schema, serialized payload, or interface behavior in the current supported version.
+Applies when the diff changes a published route, method, request or response schema including client-visible error bodies, serialized payload, or other shared interface behavior such as accepted parameter shapes in the current supported version.
 
 ## What to inspect
 Contract diffs, route declarations, DTOs, request validation rules, response fields, status codes, accepted values, default behavior, and any compatibility shims or dual-read or dual-write logic.
@@ -50,7 +50,7 @@ Contract diffs, route declarations, DTOs, request validation rules, response fie
 Current-version changes are additive or compatibility-preserving, and any incompatible change is introduced behind a new version, additive alias, or visible migration path.
 
 ## Fail criteria
-The diff removes or renames paths or fields, adds new required inputs to an existing operation, narrows accepted values, changes a field or parameter meaning in place, changes a success code incompatibly, or otherwise breaks existing callers without a visible compatibility path.
+The diff removes or renames paths or fields, adds new required inputs to an existing operation, narrows accepted values, changes a field or parameter meaning in place including by reading a different request key for the published input, changes accepted parameter shapes or arity for an existing shared contract without preserving prior callers, changes a success code or client-visible error body incompatibly, or otherwise breaks existing callers without a visible compatibility path.
 
 ## Do not flag
 Brand-new endpoints, additive optional inputs with safe defaults, new versions that leave the old contract intact, or bug fixes that restore already documented behavior.

@@ -131,6 +131,7 @@ interface PendingRecheckJob {
   domain: null;
   checkIds: [string];
   batchLabel: string;
+  baselineResult?: CheckResult | undefined;
   resolve?: ((result: CheckResult) => void) | undefined;
   reject?: ((error: unknown) => void) | undefined;
 }
@@ -220,6 +221,15 @@ export function createNativeScanSession(
             kind: initialState.savedScope.kind,
             label: initialState.savedScope.label,
             files: [...initialState.savedScope.files],
+            ...(initialState.savedScope.fileCoverage
+              ? {
+                  fileCoverage: initialState.savedScope.fileCoverage.map(coverage => ({
+                    filePath: coverage.filePath,
+                    wholeFile: coverage.wholeFile,
+                    lineRanges: coverage.lineRanges.map(range => ({...range}))
+                  }))
+                }
+              : {}),
             isFullRepository: initialState.savedScope.isFullRepository
           }
         : null)
@@ -388,7 +398,16 @@ export function createNativeScanSession(
       kind: scope.kind,
       label: scope.label,
       files: [...scope.files],
-      isFullRepository: scope.isFullRepository
+      isFullRepository: scope.isFullRepository,
+      ...(scope.fileCoverage
+        ? {
+            fileCoverage: scope.fileCoverage.map(coverage => ({
+              filePath: coverage.filePath,
+              wholeFile: coverage.wholeFile,
+              lineRanges: coverage.lineRanges.map(range => ({...range}))
+            }))
+          }
+        : {})
     };
   }
 
@@ -555,7 +574,9 @@ export function createNativeScanSession(
         scopeContext: await ensureScopeContext()
       });
       const workerId = `fix-worker-${nextWorkerNumber++}`;
-      const recheckJob = createRecheckJob(checkId);
+      const recheckJob = createRecheckJob(checkId, {
+        baselineResult: existing
+      });
       fixingCheckId = null;
       activeReadJobs.set(recheckJob.batchId, createActiveReadJob(recheckJob, workerId));
       statusLabel = `Rechecking ${checkId}`;
@@ -667,6 +688,7 @@ export function createNativeScanSession(
         const checkId = job.checkIds[0]!;
         const result = await evaluateCheckWithRecovery({
           checkId,
+          recheckBaseline: job.kind === 'recheck' ? job.baselineResult : undefined,
           ...sharedOptions
         });
         resultsByCheckId.set(checkId, result);
@@ -710,6 +732,7 @@ export function createNativeScanSession(
   function createRecheckJob(
     checkId: string,
     handlers: {
+      baselineResult?: CheckResult | undefined;
       resolve?: ((result: CheckResult) => void) | undefined;
       reject?: ((error: unknown) => void) | undefined;
     } = {}
@@ -720,6 +743,7 @@ export function createNativeScanSession(
       domain: null,
       checkIds: [checkId],
       batchLabel: checkId,
+      ...(handlers.baselineResult ? {baselineResult: handlers.baselineResult} : {}),
       ...(handlers.resolve ? {resolve: handlers.resolve} : {}),
       ...(handlers.reject ? {reject: handlers.reject} : {})
     };
@@ -1202,6 +1226,7 @@ export async function runNativeScan(
               ? batchResults.resultsByCheckId.get(checkId)
               : await evaluateCheckWithRecovery({
                   checkId,
+                  recheckBaseline: options.recheckBaseline?.id === checkId ? options.recheckBaseline : undefined,
                   ...sharedOptions
                 });
             if (!result) {
@@ -2544,6 +2569,7 @@ async function evaluateCheckWithRecovery(options: {
   runtimeConfigPath?: string | undefined;
   projectChecksDir?: string | undefined;
   scopeContext: Awaited<ReturnType<typeof resolveScanScope>>;
+  recheckBaseline?: CheckResult | undefined;
   emulateOpencode: boolean;
   runtime: OpenCodeRuntime | null;
   ignoredRepoPaths: string[];
@@ -2565,6 +2591,7 @@ async function evaluateCheckWithRecovery(options: {
         model: options.model,
         workerId: options.workerId,
         scopeContext: options.scopeContext,
+        recheckBaseline: options.recheckBaseline,
         emulateOpencode: options.emulateOpencode,
         runtime: options.runtime
       });

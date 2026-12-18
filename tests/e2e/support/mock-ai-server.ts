@@ -316,7 +316,8 @@ function parseRequestBody(bodyRaw: string): Record<string, unknown> | null {
     return null;
   }
 
-  return JSON.parse(bodyRaw) as Record<string, unknown>;
+  const parsed: unknown = JSON.parse(bodyRaw);
+  return isRecord(parsed) ? parsed : null;
 }
 
 function extractPromptText(body: Record<string, unknown> | null): string {
@@ -344,4 +345,8 @@ function extractPromptText(body: Record<string, unknown> | null): string {
 
 function delay(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
 }

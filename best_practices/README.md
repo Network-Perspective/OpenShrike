@@ -24,6 +24,7 @@ best_practices/
 └── policies/      Selectable bundles that reference checks by relative link
     ├── MANIFEST.md                    Index of every policy (excluded from selection)
     ├── baseline-shared-foundation.md Minimal cross-language starter
+    ├── eval-code-review-benchmark.md Narrow shared bundle for benchmark evals
     ├── shared-foundation.md          Full cross-language foundation
     ├── baseline-lang-*.md            Minimal starter per language
     ├── lang-*.md                     Full per-language bundles
@@ -39,7 +40,7 @@ sections. The frontmatter identifies and classifies the check:
 ---
 id: sec-001                 # stable identifier referenced by policies
 title: Untrusted input does not reach shell or process execution unsafely
-domain: sec                 # api | arch-core | data | doc | ops | perf | rel | sec | test
+domain: sec                 # api | arch-core | data | doc | ops | perf | rel | review | sec | test
 language: shared            # shared, or a specific language
 app-type: [any]             # e.g. [any], [http-service], [library]
 status: active
@@ -55,8 +56,8 @@ examples**.
 ### Domains
 
 `sec` (security), `rel` (reliability), `arch-core` (architecture), `test`,
-`api`, `data`, `ops` (operations), `perf` (performance), and `doc`
-(documentation).
+`api`, `data`, `ops` (operations), `perf` (performance), `review` (generic
+code-review signal), and `doc` (documentation).
 
 ## Policies
 

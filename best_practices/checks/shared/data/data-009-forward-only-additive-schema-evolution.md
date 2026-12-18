@@ -21,7 +21,7 @@ Let old and new code coexist during deployments and schema transitions without l
 Applies to shared databases, durable schemas, and rolling deployments. Return `unknown` when migration order and consumers are out of scope.
 
 ## What to inspect
-Migrations, renames, drops, compatibility phases, dual-write or sync mechanisms, and dependent database objects.
+Migrations, renames, drops, backfills that copy and canonicalize legacy values into new columns or tables for the new lookup format, compatibility phases, dual-write or sync mechanisms, and dependent database objects.
 
 ## Pass criteria
 Schema evolution proceeds through additive or compatibility-preserving steps, keeps old and new representations working during transition, and updates dependent objects in the same rollout.

@@ -29,7 +29,7 @@ Changed list routes, request and response shapes, page-size handling, continuati
 Collection reads are bounded, page-size inputs have a safe maximum, and paginated responses use an opaque token or link that carries the server state needed for the next page.
 
 ## Fail criteria
-A published collection endpoint returns an unbounded result, accepts an uncapped client page size, or paginates mutable data only with page numbers or offsets that make traversal unstable.
+A published collection endpoint returns an unbounded result, accepts an uncapped client page size, or paginates mutable data only with page numbers or offsets that make traversal unstable, including next-offset calculations that can advance to an empty last page when clamped to the total count.
 
 ## Do not flag
 Fixed-size reference data, clearly gated export flows, or non-standard search operations that are deliberately modeled outside ordinary list semantics.

@@ -43,16 +43,16 @@ sources:
 Prevent security controls from depending on broken primitives, custom crypto, predictable randomness, or unverified TLS peers.
 
 ## Applicability
-Applies when the diff hashes passwords or secrets, signs or verifies tokens, encrypts data, derives keys, generates security-sensitive randomness, or makes TLS-protected outbound calls. Return `unknown` when a well-known library is used indirectly and implementation details are out of scope.
+Applies when the diff hashes passwords or secrets, signs or verifies tokens, encrypts data, derives keys, generates security-sensitive randomness such as OAuth or CSRF state tokens and other anti-forgery values, or makes TLS-protected outbound calls. Return `unknown` when a well-known library is used indirectly and implementation details are out of scope.
 
 ## What to inspect
-Crypto APIs, algorithm selection, nonce or IV handling, randomness sources, MAC or AEAD usage, and TLS verification options.
+Crypto APIs, provider or backend selection, algorithm selection, nonce or IV handling, randomness sources, MAC or AEAD usage, and TLS verification options.
 
 ## Pass criteria
 The code uses approved modern primitives, CSPRNG-backed secrets or nonces, authenticated encryption or integrity protection where needed, and leaves peer and hostname verification enabled for TLS.
 
 ## Fail criteria
-The code introduces custom crypto, weak hashes or ciphers for security decisions, predictable or reused nonces or IVs, non-cryptographic RNG for security-sensitive values, or disables TLS verification.
+The code introduces custom crypto, selects an unintended or unapproved crypto provider or backend for security decisions, weak hashes or ciphers for security decisions, predictable or reused nonces, IVs, OAuth or CSRF state tokens, or other anti-forgery values, including values derived from stable signatures or other non-fresh inputs instead of fresh per-request CSPRNG output, non-cryptographic RNG for security-sensitive values, or disables TLS verification.
 
 ## Do not flag
 Obvious non-security checksums. Well-vetted security libraries used through normal APIs. Local test fixtures with clearly fake certificates.

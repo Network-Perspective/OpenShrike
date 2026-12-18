@@ -35,7 +35,7 @@ If a change modifies observable behavior, there should be automated evidence tha
 Applies when the diff changes business logic, control flow, validation, serialization, persistence semantics, authorization, concurrency, public behavior, database behavior, or a bug-triggering edge case. Return `unknown` when the change is clearly non-behavioral or when existing coverage may exist outside visible scope.
 
 ## What to inspect
-Review production changes for altered behavior, then look for added or updated tests in the same diff or nearby existing tests that clearly exercise the changed path.
+Review production changes for altered behavior, then look for added or updated tests in the same diff or nearby existing tests that clearly exercise the changed path, including any newly threaded inputs that can affect the result.
 
 ## Pass criteria
 The diff adds or updates tests that exercise the changed behavior, or nearby existing tests clearly already cover it. Bug fixes add a regression test. Legacy behavior changes first pin down relied-on behavior when the current contract is otherwise unclear.

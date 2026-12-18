@@ -27,13 +27,13 @@ Do not let foreign concepts, vendor SDK shapes, or third-party call choreography
 Applies when the diff adds or changes integration code to another service, bounded context, vendor SDK, or foreign protocol.
 
 ## What to inspect
-Client wrappers, translators, adapters, DTOs, and whether local application/domain code consumes foreign models directly.
+Client wrappers, translators, adapters, DTOs, whether local application/domain code consumes foreign models directly, and whether shared helpers normalize raw fetch/Axios/SDK responses into one internal shape before returning.
 
 ## Pass criteria
-The boundary translates foreign data and APIs into local concepts before business logic consumes them.
+The boundary translates foreign data and APIs into local concepts before business logic consumes them, including normalizing third-party response wrappers into a single internal result shape.
 
 ## Fail criteria
-The diff passes foreign DTOs, SDK types, or raw external structures directly into local business logic.
+The diff passes foreign DTOs, SDK types, raw external structures, or inconsistent third-party response wrappers directly into local business logic.
 
 ## Do not flag
 Explicit shared-kernel arrangements that are clearly documented and thin transport objects confined to the adapter.

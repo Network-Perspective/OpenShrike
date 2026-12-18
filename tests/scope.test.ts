@@ -48,6 +48,28 @@ describe('resolveScanScope', () => {
     const scope = await resolveScanScope(repoRoot, 'uncommitted');
 
     expect(scope.files).toEqual(['src/tracked.ts', 'src/new-file.ts']);
+    expect(scope.fileCoverage).toEqual([
+      {
+        filePath: 'src/tracked.ts',
+        wholeFile: false,
+        lineRanges: [
+          {
+            startLine: 1,
+            endLine: 1
+          }
+        ]
+      },
+      {
+        filePath: 'src/new-file.ts',
+        wholeFile: true,
+        lineRanges: [
+          {
+            startLine: 1,
+            endLine: 1
+          }
+        ]
+      }
+    ]);
     expect(scope.scopeEvidence?.mode).toBe('complete');
     expect(scope.scopeEvidence?.commands.map(command => command.description)).toContain(
       'Tracked changes relative to HEAD'

@@ -6,7 +6,9 @@ import {CliError} from './cli-error.js';
 import {
   CONFIG_DIRECTORY_NAME,
   LAST_SCAN_JSON_FILE_NAME,
-  LAST_SCAN_MARKDOWN_FILE_NAME
+  LAST_SCAN_MARKDOWN_FILE_NAME,
+  REVIEW_JSON_FILE_NAME,
+  REVIEW_MARKDOWN_FILE_NAME
 } from './constants.js';
 import {renderScanReportMarkdown} from './markdown.js';
 import {findNearestProjectConfigPath} from './project-config.js';
@@ -41,7 +43,15 @@ const savedScanStateSchema = z.object({
     kind: z.enum(['uncommitted', 'commit', 'branch', 'pr', 'full']),
     label: z.string().trim().min(1),
     files: z.array(z.string().trim().min(1)),
-    isFullRepository: z.boolean()
+    isFullRepository: z.boolean(),
+    fileCoverage: z.array(z.object({
+      filePath: z.string().trim().min(1),
+      wholeFile: z.boolean(),
+      lineRanges: z.array(z.object({
+        startLine: z.number().int().min(1),
+        endLine: z.number().int().min(1)
+      }))
+    })).optional()
   }).optional(),
   report: z.object({
     bundle_id: z.string(),
@@ -99,15 +109,25 @@ export async function saveLastScanState(options: {
   await fs.mkdir(path.dirname(paths.jsonPath), {recursive: true});
   await fs.writeFile(paths.jsonPath, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
 
+  // A fix, interactive scan or extension scan can replace the snapshot without generating a review.
+  const warnings: string[] = [];
+  for (const name of [REVIEW_JSON_FILE_NAME, REVIEW_MARKDOWN_FILE_NAME]) {
+    try {
+      await fs.rm(path.join(path.dirname(paths.jsonPath), name), {force: true});
+    } catch {
+      warnings.push(`Could not remove stale ${name}.`);
+    }
+  }
+
   try {
     await fs.writeFile(paths.markdownPath, `${await renderSavedScanMarkdown(payload)}\n`, 'utf8');
   } catch (error) {
-    return [
+    warnings.push(
       `Saved ${LAST_SCAN_JSON_FILE_NAME}, but failed to write ${LAST_SCAN_MARKDOWN_FILE_NAME}: ${error instanceof Error ? error.message : String(error)}`
-    ];
+    );
   }
 
-  return [];
+  return warnings;
 }
 
 export async function loadLastScanState(repoPath: string): Promise<{
@@ -123,13 +143,13 @@ export async function loadLastScanState(repoPath: string): Promise<{
     if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') {
       throw new CliError(
         'INVALID_ARGUMENTS',
-        `Saved last-scan state not found at ${paths.jsonPath}. Run \`shrike scan\` first.`
+        'Saved last-scan state not found. Run `shrike scan` first.'
       );
     }
 
     throw new CliError(
       'SCAN_FAILED',
-      `Failed to read saved last-scan state at ${paths.jsonPath}: ${error instanceof Error ? error.message : String(error)}`
+      'Failed to read saved last-scan state.'
     );
   }
 
@@ -139,7 +159,7 @@ export async function loadLastScanState(repoPath: string): Promise<{
   } catch (error) {
     throw new CliError(
       'INVALID_ARGUMENTS',
-      `Saved last-scan state at ${paths.jsonPath} is incompatible or unreadable: ${error instanceof Error ? error.message : String(error)}`
+      'Saved last-scan state is incompatible or unreadable.'
     );
   }
 
@@ -243,7 +263,16 @@ function serializeSavedScanScope(scope: SavedScanScope | ScanScopeContext): Save
     kind: scope.kind,
     label: scope.label,
     files: [...scope.files],
-    isFullRepository: scope.isFullRepository
+    isFullRepository: scope.isFullRepository,
+    ...(scope.fileCoverage
+      ? {
+          fileCoverage: scope.fileCoverage.map(coverage => ({
+            filePath: coverage.filePath,
+            wholeFile: coverage.wholeFile,
+            lineRanges: coverage.lineRanges.map(range => ({...range}))
+          }))
+        }
+      : {})
   };
 }
 

@@ -4,8 +4,10 @@ import {extractCheckTitleFromDefinition, readCheckDefinition} from './checks.js'
 import {
   MAX_CHECK_EVIDENCE_ITEMS,
   MAX_CHECK_REMEDIATION_ITEMS,
-  MAX_SCOPE_EVIDENCE_OUTPUT_LINES
+  MAX_SCOPE_EVIDENCE_OUTPUT_LINES,
+  SCOPE_EVIDENCE_LINE_BUFFER
 } from './constants.js';
+import {parseEvidenceLocation} from './evidence.js';
 import {OpenCodeRuntime} from './runtime.js';
 import {loadScanSystemPrompt} from './system-prompts.js';
 import type {
@@ -79,6 +81,7 @@ export interface EvaluateCheckOptions {
   model: string;
   workerId?: string | undefined;
   scopeContext: ScanScopeContext;
+  recheckBaseline?: CheckResult | undefined;
   emulateOpencode: boolean;
   runtime: OpenCodeRuntime | null;
 }
@@ -95,7 +98,13 @@ export async function evaluateCheck(options: EvaluateCheckOptions): Promise<Chec
   const definition = await readCheckDefinition(options.checkId, {
     checksDirectory: options.projectChecksDir
   });
-  const prompt = buildPrompt(options.checkId, definition, options.repoPath, options.scopeContext);
+  const prompt = buildPrompt(
+    options.checkId,
+    definition,
+    options.repoPath,
+    options.scopeContext,
+    options.recheckBaseline
+  );
   const systemPrompt = await loadScanSystemPrompt();
   const responseText = await options.runtime.runPrompt({
     prompt,
@@ -218,6 +227,18 @@ async function emulateCheckResult(
 }
 
 function buildScopedEvidence(scopeContext: ScanScopeContext): string {
+  const firstCoverage = scopeContext.fileCoverage?.[0];
+  if (firstCoverage) {
+    if (firstCoverage.wholeFile) {
+      return `${firstCoverage.filePath}:1`;
+    }
+
+    const firstRange = firstCoverage.lineRanges[0];
+    if (firstRange) {
+      return `${firstCoverage.filePath}:${firstRange.startLine}`;
+    }
+  }
+
   return `${scopeContext.files[0] || 'README.md'}:1`;
 }
 
@@ -225,7 +246,8 @@ export function buildPrompt(
   checkId: string,
   checkDefinition: string,
   repoPath: string,
-  scopeContext: ScanScopeContext
+  scopeContext: ScanScopeContext,
+  recheckBaseline?: CheckResult
 ): string {
   const sections = [
     [
@@ -252,6 +274,9 @@ export function buildPrompt(
       ...buildPromptRules(scopeContext)
     ].join('\n')
   ];
+  if (recheckBaseline) {
+    sections.push(buildRecheckContextSection(recheckBaseline));
+  }
   const scopeEvidenceSection = buildScopeEvidenceSection(scopeContext);
   if (scopeEvidenceSection) {
     sections.push(scopeEvidenceSection);
@@ -326,11 +351,37 @@ function buildScopeSection(scopeContext: ScanScopeContext): string {
   }
 
   const listedFiles = scopeContext.files.map(filePath => `- ${filePath}`);
-  return [
+  const lines = [
     `Review scope: ${scopeContext.label}.`,
     '',
     `Scoped file allowlist (${scopeContext.files.length}):`,
     ...listedFiles
+  ];
+
+  const anchorLines = buildAllowedEvidenceAnchors(scopeContext);
+  if (anchorLines.length > 0) {
+    lines.push(
+      '',
+      `Allowed evidence anchors (+/- ${SCOPE_EVIDENCE_LINE_BUFFER} nearby lines):`,
+      ...anchorLines
+    );
+  }
+
+  return lines.join('\n');
+}
+
+function buildRecheckContextSection(recheckBaseline: CheckResult): string {
+  return [
+    'Recheck baseline:',
+    'This is a post-fix verification rerun for a finding that previously failed.',
+    'Previous failed result:',
+    '```json',
+    JSON.stringify(recheckBaseline, null, 2),
+    '```',
+    'Verification rules:',
+    '- Re-assess the previously cited evidence before concluding pass.',
+    '- If the prior evidence still violates the check, return status="fail".',
+    '- If the prior evidence is fixed, still inspect the rest of the allowed scope before concluding pass.'
   ].join('\n');
 }
 
@@ -347,20 +398,31 @@ function buildPromptRules(scopeContext: ScanScopeContext): string[] {
     return [...baseRules, statusRule];
   }
 
+  const scopedAnchorRules = hasAllowedEvidenceAnchors(scopeContext)
+    ? [
+        '- If scope is not full repository, evidence paths MUST come from the scoped file allowlist above.',
+        `- For files listed under allowed evidence anchors, evidence lines MUST intersect those anchors or fall within +/- ${SCOPE_EVIDENCE_LINE_BUFFER} nearby lines.`,
+        '- Entries marked `whole file` may use any line in that file.',
+        '- If the relevant evidence is outside the scoped file allowlist or allowed evidence anchors, return status="unknown".'
+      ]
+    : [
+        '- If scope is not full repository, evidence paths MUST come from the scoped file allowlist above.',
+        '- If the relevant evidence is outside the scoped file allowlist, return status="unknown".'
+      ];
+
   return [
     ...baseRules,
-    '- If scope is not full repository, evidence paths MUST come from the scoped file allowlist above.',
-    '- If the relevant evidence is outside the scoped file allowlist, return status="unknown".',
+    ...scopedAnchorRules,
     '- Do not cite or mention out-of-scope file paths in evidence, rationale, or remediation.',
     ...(scopeContext.scopeEvidence?.mode === 'complete'
       ? [
           '- Treat the captured scope evidence at the end of this prompt as authoritative for scope discovery.',
-          '- Do not rerun `git status`, `git diff`, `git show`, or `git log` to redefine scope. Use the scoped file allowlist and attached scope capture instead.'
+          '- Do not rerun `git status`, `git diff`, `git show`, or `git log` to redefine scope. Use the scoped file allowlist, allowed evidence anchors, and attached scope capture instead.'
         ]
       : scopeContext.scopeEvidence?.mode === 'omitted'
         ? [
             `- The diff for this scope was omitted because it exceeded the inline limit of ${MAX_SCOPE_EVIDENCE_OUTPUT_LINES} lines.`,
-            '- Inspect scoped files directly to gather evidence instead of relying on a partial diff.'
+            '- Inspect scoped files directly to gather evidence instead of relying on a partial diff, and keep evidence within the allowed anchors above when they are provided.'
           ]
       : []),
     statusRule
@@ -393,7 +455,7 @@ function buildScopeEvidenceSection(scopeContext: ScanScopeContext): string {
   const lines = [
     'Authoritative scope evidence:',
     'The commands below were already executed by OpenShrike to define this review scope.',
-    'If you need exact current line numbers, you may open files from the scoped file allowlist only.'
+    'If you need exact current line numbers, you may open files from the scoped file allowlist only and keep evidence within the allowed anchors above when they are provided.'
   ];
 
   if (scopeContext.scopeEvidence.mode === 'complete') {
@@ -601,20 +663,94 @@ function validateEvidenceScope(payload: ValidatedAgentCheckPayload, scopeContext
   }
 
   const allowed = new Set(scopeContext.files.map(normalizePath));
+  const coverageByPath = new Map(
+    (scopeContext.fileCoverage ?? []).map(coverage => [normalizePath(coverage.filePath), coverage] as const)
+  );
+
   for (const evidence of payload.evidence) {
-    const separatorIndex = evidence.indexOf(':');
-    const evidencePath = separatorIndex >= 0 ? evidence.slice(0, separatorIndex) : evidence;
+    const location = parseEvidenceLocation(evidence);
+    const evidencePath = location
+      ? location.filePath
+      : extractEvidencePath(evidence);
     const normalized = normalizePath(evidencePath);
     if (!allowed.has(normalized)) {
       throw new Error(
         `Agent returned evidence outside scan scope: '${evidence}'. Allowed scope: ${scopeContext.label}.`
       );
     }
+
+    const coverage = coverageByPath.get(normalized);
+    if (!coverage || coverage.wholeFile || coverage.lineRanges.length === 0) {
+      continue;
+    }
+
+    if (!location) {
+      throw new Error(
+        `Agent returned evidence without a line anchor required by this scan scope: '${evidence}'. Allowed scope: ${scopeContext.label}.`
+      );
+    }
+
+    if (intersectsAllowedEvidenceRanges(location, coverage.lineRanges)) {
+      continue;
+    }
+
+    throw new Error(
+      [
+        `Agent returned evidence outside scan scope: '${evidence}'. Allowed scope: ${scopeContext.label}.`,
+        `For '${normalized}', evidence must intersect changed lines ${formatLineRangeList(coverage.lineRanges)} with +/- ${SCOPE_EVIDENCE_LINE_BUFFER} nearby lines.`
+      ].join(' ')
+    );
   }
 }
 
 function normalizePath(value: string): string {
   return value.trim().replaceAll('\\', '/');
+}
+
+function buildAllowedEvidenceAnchors(scopeContext: ScanScopeContext): string[] {
+  return (scopeContext.fileCoverage ?? []).flatMap(coverage => {
+    if (coverage.wholeFile) {
+      return [`- ${coverage.filePath}: whole file`];
+    }
+
+    if (coverage.lineRanges.length === 0) {
+      return [];
+    }
+
+    return [`- ${coverage.filePath}: ${formatLineRangeList(coverage.lineRanges)}`];
+  });
+}
+
+function hasAllowedEvidenceAnchors(scopeContext: ScanScopeContext): boolean {
+  return buildAllowedEvidenceAnchors(scopeContext).length > 0;
+}
+
+function formatLineRangeList(
+  ranges: ReadonlyArray<{startLine: number; endLine: number}>
+): string {
+  return ranges.map(range => formatLineRange(range)).join(', ');
+}
+
+function formatLineRange(range: {startLine: number; endLine: number}): string {
+  return range.startLine === range.endLine
+    ? `${range.startLine}`
+    : `${range.startLine}-${range.endLine}`;
+}
+
+function extractEvidencePath(evidence: string): string {
+  const separatorIndex = evidence.indexOf(':');
+  return separatorIndex >= 0 ? evidence.slice(0, separatorIndex) : evidence;
+}
+
+function intersectsAllowedEvidenceRanges(
+  location: NonNullable<ReturnType<typeof parseEvidenceLocation>>,
+  ranges: ReadonlyArray<{startLine: number; endLine: number}>
+): boolean {
+  return ranges.some(range => {
+    const allowedStart = Math.max(1, range.startLine - SCOPE_EVIDENCE_LINE_BUFFER);
+    const allowedEnd = range.endLine + SCOPE_EVIDENCE_LINE_BUFFER;
+    return location.endLine >= allowedStart && location.startLine <= allowedEnd;
+  });
 }
 
 function createCheckResultFromPayload(

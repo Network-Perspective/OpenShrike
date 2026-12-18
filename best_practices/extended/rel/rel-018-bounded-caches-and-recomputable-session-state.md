@@ -26,7 +26,7 @@ Cache eviction, TTLs, session contents, and whether cached or session state can 
 Caches have eviction or expiry and session state stays small enough to reconstruct safely.
 
 ## Fail criteria
-The diff adds an unbounded cache or stores bulky, hard-to-rebuild state in a session.
+The diff adds an unbounded cache, overwrites a last known-good cache entry on refresh failure, or stores bulky, hard-to-rebuild state in a session.
 
 ## Do not flag
 Tiny fixed-size lookup tables and immutable startup data.
@@ -35,7 +35,7 @@ Tiny fixed-size lookup tables and immutable startup data.
 `HIGH` when unbounded accumulation is directly visible. `MEDIUM` when bounds may be configured elsewhere. `LOW` when data volume is unclear.
 
 ## Remediation
-Add TTL or eviction and store only compact recomputable session state.
+Add TTL or eviction, preserve the prior cache value when refresh fails, and store only compact recomputable session state.
 
 ## Pass example
 ```python

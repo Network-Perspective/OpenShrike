@@ -10,6 +10,8 @@ const mockRunScan = vi.fn();
 const mockRunScanWithInk = vi.fn();
 const mockLoadLastScanState = vi.fn();
 const mockSaveLastScanState = vi.fn();
+const mockGenerateAndSaveReviewArtifacts = vi.fn();
+const mockLoadSavedReviewMarkdown = vi.fn();
 
 vi.mock('../src/lib/bundle.js', () => ({
   assembleBundleForCheck: vi.fn(),
@@ -42,6 +44,11 @@ vi.mock('../src/lib/last-scan.js', () => ({
   saveLastScanState: mockSaveLastScanState
 }));
 
+vi.mock('../src/lib/review.js', () => ({
+  generateAndSaveReviewArtifacts: mockGenerateAndSaveReviewArtifacts,
+  loadSavedReviewMarkdown: mockLoadSavedReviewMarkdown
+}));
+
 class MockScanUiCancelledError extends Error {}
 class MockScanUiEmptyScopeFallbackSelectionError extends Error {
   action: string;
@@ -71,6 +78,31 @@ beforeEach(() => {
   mockLoadLastScanState.mockReset();
   mockSaveLastScanState.mockReset();
   mockSaveLastScanState.mockResolvedValue([]);
+  mockGenerateAndSaveReviewArtifacts.mockReset();
+  mockLoadSavedReviewMarkdown.mockReset();
+  mockGenerateAndSaveReviewArtifacts.mockResolvedValue({
+    report: {
+      version: 1,
+      generatedAt: '2026-06-25T12:00:00.000Z',
+      repo: {path: '/tmp/repo'},
+      source: {
+        last_scan_json: 'last-scan.json',
+        last_scan_markdown: 'last-scan.md'
+      },
+      overview: null,
+      summary: {
+        source_failed_checks: 0,
+        total_findings: 0,
+        total_comments: 0
+      },
+      body: '',
+      findings: [],
+      comments: []
+    },
+    markdown: '',
+    warnings: []
+  });
+  mockLoadSavedReviewMarkdown.mockResolvedValue(null);
   writeSpy = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
   stderrSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
 });
@@ -495,7 +527,118 @@ describe('executeScanCommand', () => {
     expect(exitCode).toBe(2);
     expect(mockRunScan).not.toHaveBeenCalled();
     expect(mockSaveLastScanState).not.toHaveBeenCalled();
+    expect(mockGenerateAndSaveReviewArtifacts).not.toHaveBeenCalled();
     expect(stderrSpy).toHaveBeenCalledWith('OpenShrike warning: stale report\n');
+  });
+
+  it('uses deterministic review output instead of starting OpenCode on the Docker host', async () => {
+    const repoRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'openshrike-scan-docker-review-'));
+    tempDirectories.push(repoRoot);
+    mockResolveScanOptions.mockResolvedValue(makeOptions(repoRoot, {runtimeMode: 'docker', checkId: 'check-a'}));
+    mockRunScan.mockResolvedValue(makeLoadedState(repoRoot).state.report);
+    await executeScanCommand({repoPath: repoRoot});
+    expect(mockGenerateAndSaveReviewArtifacts).toHaveBeenCalledWith(expect.objectContaining({synthesize: false}));
+  });
+
+  it('appends synthesized review markdown in headless markdown mode', async () => {
+    const repoRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'openshrike-scan-command-review-'));
+    tempDirectories.push(repoRoot);
+    mockResolveScanOptions.mockResolvedValue(makeOptions(repoRoot, {
+      checkId: 'check-a',
+      outputFormat: 'markdown'
+    }));
+    mockRunScan.mockResolvedValue(makeReport(repoRoot));
+    mockGenerateAndSaveReviewArtifacts.mockResolvedValue({
+      report: {
+        version: 1,
+        generatedAt: '2026-06-25T12:00:00.000Z',
+        repo: {path: repoRoot},
+        source: {
+          last_scan_json: 'last-scan.json',
+          last_scan_markdown: 'last-scan.md'
+        },
+        overview: null,
+        summary: {
+          source_failed_checks: 0,
+          total_findings: 0,
+          total_comments: 0
+        },
+        body: '## OpenShrike Review\n\nActionable findings.',
+        findings: [],
+        comments: []
+      },
+      markdown: '## OpenShrike Review\n\nActionable findings.',
+      warnings: []
+    });
+
+    const exitCode = await executeScanCommand({
+      repoPath: repoRoot
+    });
+
+    expect(exitCode).toBe(0);
+    expect(mockGenerateAndSaveReviewArtifacts).toHaveBeenCalledOnce();
+    expect(writeSpy).toHaveBeenCalledWith('# report\n\n## OpenShrike Review\n\nActionable findings.\n');
+  });
+
+  it('keeps json stdout machine-readable while still generating review artifacts', async () => {
+    const repoRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'openshrike-scan-command-review-json-'));
+    tempDirectories.push(repoRoot);
+    mockResolveScanOptions.mockResolvedValue(makeOptions(repoRoot, {
+      checkId: 'check-a',
+      outputFormat: 'json'
+    }));
+    mockRunScan.mockResolvedValue(makeReport(repoRoot));
+    mockGenerateAndSaveReviewArtifacts.mockResolvedValue({
+      report: {
+        version: 1,
+        generatedAt: '2026-06-25T12:00:00.000Z',
+        repo: {path: repoRoot},
+        source: {
+          last_scan_json: 'last-scan.json',
+          last_scan_markdown: 'last-scan.md'
+        },
+        overview: null,
+        summary: {
+          source_failed_checks: 0,
+          total_findings: 0,
+          total_comments: 0
+        },
+        body: '## OpenShrike Review\n\nActionable findings.',
+        findings: [],
+        comments: []
+      },
+      markdown: '## OpenShrike Review\n\nActionable findings.',
+      warnings: []
+    });
+
+    const exitCode = await executeScanCommand({
+      repoPath: repoRoot
+    });
+
+    expect(exitCode).toBe(0);
+    expect(mockGenerateAndSaveReviewArtifacts).toHaveBeenCalledOnce();
+    expect(String(writeSpy.mock.calls[0]?.[0])).toContain('"bundle_id"');
+    expect(String(writeSpy.mock.calls[0]?.[0])).not.toContain('## OpenShrike Review');
+  });
+
+  it('reuses the saved review markdown for headless --last-scan runs when available', async () => {
+    const repoRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'openshrike-scan-command-last-scan-review-'));
+    tempDirectories.push(repoRoot);
+    mockResolveScanOptions.mockResolvedValue(makeOptions(repoRoot, {
+      checkId: 'check-a',
+      lastScan: true
+    }));
+    mockLoadLastScanState.mockResolvedValue(makeLoadedState(repoRoot));
+    mockLoadSavedReviewMarkdown.mockResolvedValue('## OpenShrike Review\n\nSaved review.');
+
+    const exitCode = await executeScanCommand({
+      repoPath: repoRoot,
+      lastScan: true
+    });
+
+    expect(exitCode).toBe(2);
+    expect(mockGenerateAndSaveReviewArtifacts).not.toHaveBeenCalled();
+    expect(writeSpy).toHaveBeenCalledWith('# report\n\n## OpenShrike Review\n\nSaved review.\n');
   });
 
   it('exits successfully when the scan result only contains unknown checks', async () => {

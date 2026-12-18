@@ -70,7 +70,7 @@ export function reduceRuntimeEvent(
       }
 
       if (status.type === 'retry') {
-        pushItem(next, 'event', `session retry ${status.attempt}: ${status.message}`);
+        pushItem(next, 'event', `session retry ${status.attempt ?? 'unknown'}`);
       } else {
         pushItem(next, 'event', `session ${status.type}`);
       }
@@ -83,7 +83,7 @@ export function reduceRuntimeEvent(
     }
     case 'permission.replied': {
       const properties = runtimeEvent.properties as {permissionID?: string; response?: string} | undefined;
-      pushItem(next, 'event', `permission ${properties?.permissionID ?? 'unknown'}: ${properties?.response ?? 'unknown'}`);
+      pushItem(next, 'event', `permission ${properties?.permissionID ?? 'unknown'}: replied`);
       break;
     }
     case 'command.executed': {
@@ -237,6 +237,7 @@ export function summarizeRuntimeEvent(
         | {
             sessionID?: string;
             error?: {
+              name?: string;
               data?: {
                 message?: string;
               };
@@ -246,7 +247,8 @@ export function summarizeRuntimeEvent(
       return {
         type: runtimeEvent.type,
         sessionID: properties?.sessionID ?? null,
-        message: properties?.error?.data?.message ?? 'unknown error'
+        errorName: properties?.error?.name ?? 'UnknownError',
+        messageLength: properties?.error?.data?.message?.length ?? 0
       };
     }
     case 'permission.updated': {
@@ -276,7 +278,7 @@ export function summarizeRuntimeEvent(
         type: runtimeEvent.type,
         sessionID: properties?.sessionID ?? null,
         permissionID: properties?.permissionID ?? null,
-        response: properties?.response ?? null
+        responseLength: properties?.response?.length ?? 0
       };
     }
     case 'command.executed': {
@@ -291,7 +293,7 @@ export function summarizeRuntimeEvent(
         type: runtimeEvent.type,
         sessionID: properties?.sessionID ?? null,
         name: properties?.name ?? null,
-        arguments: properties?.arguments ?? null
+        argumentsLength: properties?.arguments?.length ?? 0
       };
     }
     default:
@@ -332,7 +334,7 @@ function applyPartEvent(state: RuntimeStreamState, part: Part, delta?: string): 
       break;
     }
     case 'retry': {
-      pushItem(state, 'error', `retry ${part.attempt}: ${part.error.data.message}`);
+      pushItem(state, 'error', `retry ${part.attempt}: error`);
       break;
     }
     case 'patch': {

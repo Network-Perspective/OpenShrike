@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import type {ScanStateSnapshot} from '../src/vscode/scan-data.js';
 import type {SavedLastScanState, ScanCommandOptions, ShrikeProjectConfig} from '../src/lib/types.js';
 import type {ScanSessionSnapshot} from '../src/lib/scan.js';
 
@@ -953,8 +954,8 @@ function makeSessionSnapshot(
 }
 
 function waitForState(
-  model: {getState(): ReturnType<(typeof createEmptyScanState)>; subscribe(listener: () => void): () => void},
-  predicate: (state: ReturnType<(typeof createEmptyScanState)>) => boolean
+  model: InstanceType<typeof OpenShrikeExtensionModel>,
+  predicate: (state: ScanStateSnapshot) => boolean
 ): Promise<void> {
   if (predicate(model.getState())) {
     return Promise.resolve();

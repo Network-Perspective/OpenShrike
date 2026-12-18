@@ -28,3 +28,5 @@ isolate.sh
 .npm-cache/*
 .vscode-test/*
 openshrike-*.vsix
+.openshrike/review.json
+.openshrike/review.md

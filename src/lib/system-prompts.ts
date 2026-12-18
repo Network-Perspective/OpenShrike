@@ -2,11 +2,12 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {findToolRoot} from './project-root.js';
 
-type SystemPromptKind = 'scan' | 'fix';
+type SystemPromptKind = 'scan' | 'fix' | 'review';
 
 const SYSTEM_PROMPT_FILES: Record<SystemPromptKind, string> = {
   scan: 'scan-system.md',
-  fix: 'fix-system.md'
+  fix: 'fix-system.md',
+  review: 'review-system.md'
 };
 
 const systemPromptCache = new Map<SystemPromptKind, Promise<string>>();
@@ -17,6 +18,10 @@ export async function loadScanSystemPrompt(): Promise<string> {
 
 export async function loadFixSystemPrompt(): Promise<string> {
   return await loadSystemPrompt('fix');
+}
+
+export async function loadReviewSystemPrompt(): Promise<string> {
+  return await loadSystemPrompt('review');
 }
 
 async function loadSystemPrompt(kind: SystemPromptKind): Promise<string> {

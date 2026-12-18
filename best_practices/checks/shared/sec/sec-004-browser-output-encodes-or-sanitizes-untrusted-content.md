@@ -44,10 +44,10 @@ Render untrusted content as inert text or vetted sanitized markup, not executabl
 Applies when the diff renders user-controlled content into HTML, templates, DOM sinks, script blocks, URL-bearing attributes, or framework escape hatches. Return `unknown` when the actual rendering sink is not visible.
 
 ## What to inspect
-Template expressions, raw HTML helpers, JSON embedded in `<script>`, DOM sinks, sanitizer usage, and context-specific encoders.
+Template expressions, raw HTML helpers, JSON embedded in `<script>`, DOM sinks, sanitizer usage, allowed-markup structure validation, and context-specific encoders.
 
 ## Pass criteria
-The code keeps framework auto-escaping enabled or uses context-appropriate escaping or vetted sanitization for intentionally rich HTML.
+The code keeps framework auto-escaping enabled or uses context-appropriate escaping or vetted sanitization that validates allowed markup structure for intentionally rich HTML.
 
 ## Fail criteria
 Untrusted content is marked safe, interpolated into script-capable contexts without the correct encoder, or inserted through raw HTML sinks without sanitization.

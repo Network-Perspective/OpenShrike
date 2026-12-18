@@ -1,3 +1,4 @@
+import {getBundledChecksDirectory, listCheckCatalog} from '../src/lib/checks.js';
 import {describe, expect, it} from 'vitest';
 import {listPolicyCatalog, resolvePolicyDefinition} from '../src/lib/policies.js';
 
@@ -31,14 +32,23 @@ describe('resolvePolicyDefinition', () => {
     expect(policy.checkIds).toContain('ops-018');
   });
 
-  it('merges included and direct checks for baseline language policies', async () => {
+  it('uses the tuned TypeScript baseline', async () => {
     const policy = await resolvePolicyDefinition('baseline-lang-typescript');
 
     expect(policy.id).toBe('baseline-lang-typescript');
     expect(policy.version).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(policy.checkIds).toHaveLength(20);
+    expect(policy.checkIds).toHaveLength(21);
     expect(policy.checkIds).toContain('sec-typescript-001');
-    expect(policy.checkIds).toContain('bp-arch-001');
+    expect(policy.checkIds).toContain('typescript-999');
+    expect(policy.checkIds).toContain('bp-sec-999');
+  });
+
+  it('resolves every check referenced by a bundled policy', async () => {
+    const ids = new Set((await listCheckCatalog(getBundledChecksDirectory())).map(check => check.id));
+    for (const {id} of await listPolicyCatalog()) {
+      const policy = await resolvePolicyDefinition(id);
+      expect(policy.checkIds.filter(check => !ids.has(check)), id).toEqual([]);
+    }
   });
 
   it('lists selectable policies and excludes the manifest', async () => {

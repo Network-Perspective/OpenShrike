@@ -2,7 +2,8 @@ import {spawn, type ChildProcessByStdio} from 'node:child_process';
 import {access} from 'node:fs/promises';
 import path from 'node:path';
 import type {Readable} from 'node:stream';
-import {createOpencodeClient, type Config, type OpencodeClient} from '@opencode-ai/sdk';
+import {createOpencodeClient, type OpencodeClient} from '@opencode-ai/sdk/client';
+import {toProcessEnvironment, type RuntimeConfig, type RuntimeEnvironment} from './config.js';
 import {OPENCODE_SERVER_CLOSE_TIMEOUT_MS, OPENCODE_SERVER_START_TIMEOUT_MS} from './constants.js';
 import {findToolRoot} from './project-root.js';
 import type {ScanLogger} from './scan-log.js';
@@ -21,21 +22,21 @@ export interface ManagedOpencodeServer {
 }
 
 export async function createManagedOpencodeServer(options: {
-  config: Config;
+  config: RuntimeConfig;
+  environment: RuntimeEnvironment;
   port: number;
   logger?: ScanLogger | null | undefined;
 }): Promise<ManagedOpencodeServer> {
-  const launchCommand = await resolveOpenCodeLaunchCommand();
+  const launchCommand = await resolveOpenCodeLaunchCommand(options.environment);
   const proc = spawn(
     launchCommand.command,
     [...launchCommand.args, 'serve', '--hostname=127.0.0.1', `--port=${options.port}`],
     {
       env: {
         ...process.env,
+        ...toProcessEnvironment(options.environment),
         OPENCODE_CONFIG_CONTENT: JSON.stringify(options.config),
-        // OpenShrike only needs OpenCode as an ephemeral execution engine.
-        // Using an isolated DB avoids crashes caused by stale shared migration state.
-        OPENCODE_DB: resolveOpenCodeDatabasePath()
+        OPENCODE_DB: options.environment.openCodeDatabasePath
       },
       stdio: ['ignore', 'pipe', 'pipe'],
       detached: process.platform !== 'win32'
@@ -59,8 +60,8 @@ export async function createManagedOpencodeServer(options: {
   };
 }
 
-async function resolveOpenCodeLaunchCommand(): Promise<OpenCodeLaunchCommand> {
-  const configuredBinary = process.env.OPENSHRIKE_OPENCODE_BINARY?.trim();
+async function resolveOpenCodeLaunchCommand(environment: RuntimeEnvironment): Promise<OpenCodeLaunchCommand> {
+  const configuredBinary = environment.openCodeBinary;
   if (configuredBinary) {
     return {
       command: configuredBinary,
@@ -68,7 +69,7 @@ async function resolveOpenCodeLaunchCommand(): Promise<OpenCodeLaunchCommand> {
     };
   }
 
-  const bundledLaunchCommand = await resolveBundledOpenCodeLaunchCommand();
+  const bundledLaunchCommand = await resolveBundledOpenCodeLaunchCommand(environment);
   if (!bundledLaunchCommand) {
     return {
       command: 'opencode',
@@ -79,7 +80,7 @@ async function resolveOpenCodeLaunchCommand(): Promise<OpenCodeLaunchCommand> {
   return bundledLaunchCommand;
 }
 
-async function resolveBundledOpenCodeLaunchCommand(): Promise<OpenCodeLaunchCommand | null> {
+async function resolveBundledOpenCodeLaunchCommand(environment: RuntimeEnvironment): Promise<OpenCodeLaunchCommand | null> {
   let toolRoot: string;
   try {
     toolRoot = findToolRoot();
@@ -102,22 +103,12 @@ async function resolveBundledOpenCodeLaunchCommand(): Promise<OpenCodeLaunchComm
   try {
     await access(legacyLauncherPath);
     return {
-      command: resolveNodeCommand(),
+      command: environment.nodeBinary ?? 'node',
       args: [legacyLauncherPath]
     };
   } catch {
     return null;
   }
-}
-
-function resolveNodeCommand(): string {
-  const configured = process.env.OPENSHRIKE_NODE_BINARY?.trim();
-  return configured && configured.length > 0 ? configured : 'node';
-}
-
-function resolveOpenCodeDatabasePath(): string {
-  const configured = process.env.OPENSHRIKE_OPENCODE_DB?.trim();
-  return configured && configured.length > 0 ? configured : ':memory:';
 }
 
 async function waitForServerUrl(
@@ -233,7 +224,9 @@ async function terminateProcess(
 
 function waitForProcessExit(proc: SpawnedOpencodeProcess): Promise<void> {
   if (proc.exitCode !== null || proc.signalCode !== null) {
-    return Promise.resolve();
+    return new Promise((resolve) => {
+      setImmediate(resolve);
+    });
   }
 
   return new Promise<void>((resolve, reject) => {

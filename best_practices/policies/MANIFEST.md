@@ -3,7 +3,7 @@ id: policy-manifest
 title: Policy Manifest
 kind: manifest
 status: active
-policy-count: 32
+policy-count: 34
 ---
 
 # Policy Manifest
@@ -24,7 +24,9 @@ policy-count: 32
 | [Baseline Ruby Language Policy](baseline-lang-ruby.md) | language | baseline-shared-foundation | 20 |
 | [Baseline Rust Language Policy](baseline-lang-rust.md) | language | baseline-shared-foundation | 20 |
 | [Baseline Swift Language Policy](baseline-lang-swift.md) | language | baseline-shared-foundation | 20 |
-| [Baseline TypeScript Language Policy](baseline-lang-typescript.md) | language | baseline-shared-foundation | 20 |
+| [Baseline TypeScript Language Policy](baseline-lang-typescript.md) | language | None | 21 |
+| [Code Review Benchmark Eval Policy](eval-code-review-benchmark.md) | foundation | None | 35 |
+| [Full Code Review Benchmark Eval Policy](eval-full-code-review-benchmark.md) | foundation | shared-foundation | 64 |
 | [Shared Foundation Policy](shared-foundation.md) | foundation | None | 63 |
 | [C++ Language Policy](lang-cpp.md) | language | shared-foundation | 69 |
 | [C# Language Policy](lang-csharp.md) | language | shared-foundation | 82 |

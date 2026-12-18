@@ -38,7 +38,7 @@ Return signatures, sentinel values in ordinary result positions, `errors.Is` or 
 Exported APIs return explicit error or absence information separately from normal values, and call sites branch on typed or wrapped error semantics rather than message text.
 
 ## Fail criteria
-A public API uses `0`, `""`, `nil`, or another ordinary value as an implicit failure sentinel, or callers compare raw error text to decide control flow.
+A public API uses `0`, `""`, `nil`, or an ambiguous sentinel error to represent failure or absence in-band, or callers compare raw error text to decide control flow.
 
 ## Do not flag
 Domain values whose zero value is the full contract, or compatibility code forced by a third-party API when a typed wrapper already exists nearby.
