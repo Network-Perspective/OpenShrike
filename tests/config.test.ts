@@ -2,7 +2,13 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {afterEach, describe, expect, it} from 'vitest';
-import {loadRuntimeConfig, serializeConfig} from '../src/lib/config.js';
+import {
+  ensureLocalNodeBinsOnPath,
+  loadRuntimeConfig,
+  readRuntimeEnvironment,
+  serializeConfig,
+  toProcessEnvironment
+} from '../src/lib/config.js';
 import {loadProjectConfig, loadProjectConfigForRepo} from '../src/lib/project-config.js';
 import {writeShrikeInitFiles} from '../src/lib/init/write.js';
 
@@ -133,6 +139,32 @@ describe('runtime config', () => {
     expect(loaded.config.provider?.azure?.options?.apiVersion).toBeUndefined();
     expect(loaded.config.provider?.azure?.options?.queryParams).toBeUndefined();
     expect(loaded.requiredEnvVars).not.toContain('OPENSHRIKE_AZURE_OPENAI_API_VERSION');
+  });
+
+  it('reads and adjusts runtime environment at the boundary', () => {
+    const environment = readRuntimeEnvironment({
+      PATH: '/usr/bin',
+      OPENSHRIKE_OPENCODE_BINARY: ' /tmp/opencode ',
+      OPENSHRIKE_NODE_BINARY: ' /usr/local/bin/node ',
+      OPENSHRIKE_OPENCODE_DB: ' /tmp/opencode.db '
+    });
+
+    expect(environment).toEqual({
+      path: '/usr/bin',
+      openCodeBinary: '/tmp/opencode',
+      nodeBinary: '/usr/local/bin/node',
+      openCodeDatabasePath: '/tmp/opencode.db'
+    });
+
+    const patched = ensureLocalNodeBinsOnPath(environment);
+
+    expect(patched.path.split(path.delimiter)[0]).toMatch(/node_modules[\/]\.bin$/);
+    expect(toProcessEnvironment(patched)).toMatchObject({
+      PATH: patched.path,
+      OPENSHRIKE_OPENCODE_BINARY: '/tmp/opencode',
+      OPENSHRIKE_NODE_BINARY: '/usr/local/bin/node',
+      OPENSHRIKE_OPENCODE_DB: '/tmp/opencode.db'
+    });
   });
 
   it('writes init files', async () => {

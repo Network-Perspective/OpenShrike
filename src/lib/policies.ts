@@ -55,10 +55,11 @@ async function listMarkdownFiles(directory: string): Promise<string[]> {
 
 async function resolveBundledPolicyEntry(
   policyId: string,
-  seenPolicyIds: Set<string> = new Set()
+  seenPolicyIds: Set<string> = new Set(),
+  catalogById?: ReadonlyMap<string, ResolvedPolicyEntry>
 ): Promise<ResolvedPolicyEntry> {
-  const catalog = await loadBundledPolicyCatalog();
-  const match = catalog.find(entry => entry.id.toLowerCase() === policyId.toLowerCase());
+  const resolvedCatalogById = catalogById ?? buildPolicyCatalogById(await loadBundledPolicyCatalog());
+  const match = resolvedCatalogById.get(policyId.toLowerCase());
 
   if (!match) {
     throw new Error(
@@ -83,7 +84,7 @@ async function resolveBundledPolicyEntry(
   const nextSeenPolicyIds = new Set(seenPolicyIds);
   nextSeenPolicyIds.add(normalizedPolicyId);
   const includedPolicies = await Promise.all(
-    match.includes.map(includeId => resolveBundledPolicyEntry(includeId, nextSeenPolicyIds))
+    match.includes.map(includeId => resolveBundledPolicyEntry(includeId, nextSeenPolicyIds, resolvedCatalogById))
   );
 
   return {
@@ -109,6 +110,10 @@ async function loadBundledPolicyCatalog(): Promise<ResolvedPolicyEntry[]> {
   }
 
   return catalog;
+}
+
+function buildPolicyCatalogById(catalog: readonly ResolvedPolicyEntry[]): Map<string, ResolvedPolicyEntry> {
+  return new Map(catalog.map(entry => [entry.id.toLowerCase(), entry]));
 }
 
 async function readPolicyEntry(policyPath: string): Promise<ResolvedPolicyEntry | null> {

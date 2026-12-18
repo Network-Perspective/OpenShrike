@@ -1,8 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type {Config} from '@opencode-ai/sdk';
 import {getBundledChecksDirectory, listCheckCatalog} from '../checks.js';
-import {buildDefaultOpencodeConfig, serializeConfig} from '../config.js';
+import {buildDefaultOpencodeConfig, serializeConfig, type RuntimeConfig} from '../config.js';
 import {
   ARTIFACTS_DIRECTORY_NAME,
   CONFIG_DIRECTORY_NAME,
@@ -368,8 +367,8 @@ function mergeProjectConfig(
 
 function mergeRuntimeConfig(
   existingConfig: JsonRecord | null,
-  runtimeConfig: Config
-): Config {
+  runtimeConfig: RuntimeConfig
+): RuntimeConfig {
   if (!existingConfig) {
     return runtimeConfig;
   }
@@ -402,7 +401,7 @@ function mergeRuntimeConfig(
       [DEFAULT_AGENT_NAME]: shrikeAgentConfig,
       [DEFAULT_FIX_AGENT_NAME]: shrikeFixAgentConfig
     }
-  } as Config;
+  } as RuntimeConfig;
 }
 
 function shouldWriteProjectConfig(scope: InitWriteScope): boolean {

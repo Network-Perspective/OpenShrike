@@ -1,6 +1,5 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type {Config} from '@opencode-ai/sdk';
 import {z} from 'zod';
 import {
   CONFIG_DIRECTORY_NAME,
@@ -14,6 +13,37 @@ import {findToolRoot} from './project-root.js';
 
 const ENV_PATTERN = /\$\{([A-Z0-9_]+)\}/g;
 const OPENCODE_ENV_PATTERN = /\{env:([A-Z0-9_]+)\}/g;
+
+export type RuntimePermissionProfile = Record<string, string>;
+
+export interface RuntimeModelConfig {
+  name?: string;
+  [key: string]: unknown;
+}
+
+export interface RuntimeProviderConfig {
+  env?: string[];
+  options?: Record<string, unknown>;
+  models?: Record<string, RuntimeModelConfig>;
+  [key: string]: unknown;
+}
+
+export interface RuntimeAgentConfig {
+  description?: string;
+  model?: string;
+  permission?: RuntimePermissionProfile;
+  [key: string]: unknown;
+}
+
+export interface RuntimeConfig {
+  $schema?: string;
+  model?: string;
+  provider?: Record<string, RuntimeProviderConfig>;
+  permission?: RuntimePermissionProfile;
+  agent?: Record<string, RuntimeAgentConfig>;
+  [key: string]: unknown;
+}
+
 const runtimeConfigSchema = z
   .object({
     $schema: z.string().optional(),
@@ -48,9 +78,16 @@ const runtimeConfigSchema = z
 
 export interface LoadedRuntimeConfig {
   configPath: string;
-  config: Config;
+  config: RuntimeConfig;
   requiredEnvVars: string[];
   missingEnvVars: string[];
+}
+
+export interface RuntimeEnvironment {
+  path: string;
+  openCodeBinary?: string;
+  nodeBinary?: string;
+  openCodeDatabasePath: string;
 }
 
 export function getDefaultConfigPath(cwd = process.cwd()): string {
@@ -81,7 +118,7 @@ export function parseRuntimeConfigContent(
     fixModel?: string | undefined;
   }
 ): LoadedRuntimeConfig {
-  const parsed = runtimeConfigSchema.parse(JSON.parse(raw)) as Config;
+  const parsed = runtimeConfigSchema.parse(JSON.parse(raw)) as RuntimeConfig;
 
   const placeholderVars = collectEnvPlaceholders(parsed);
   const declaredVars = collectDeclaredEnvVars(parsed);
@@ -90,7 +127,7 @@ export function parseRuntimeConfigContent(
   const missingEnvVars = requiredEnvVars.filter(name => !process.env[name]);
   const resolved = resolveEnvPlaceholders(parsed);
 
-  const runtimeConfig = ensureShrikeAgents(normalizeRuntimeConfig(resolved as Config), options);
+  const runtimeConfig = ensureShrikeAgents(normalizeRuntimeConfig(resolved as RuntimeConfig), options);
   return {
     configPath,
     config: runtimeConfig,
@@ -99,7 +136,7 @@ export function parseRuntimeConfigContent(
   };
 }
 
-function buildPermissionProfile(edit: 'allow' | 'deny'): NonNullable<Config['permission']> {
+function buildPermissionProfile(edit: 'allow' | 'deny'): RuntimePermissionProfile {
   return {
     bash: 'allow',
     edit,
@@ -114,7 +151,7 @@ export function buildDefaultOpencodeConfig(options?: {
   fixModel?: string | undefined;
   agent?: string | undefined;
   fixAgent?: string | undefined;
-}): Config {
+}): RuntimeConfig {
   const scanModel = options?.model ?? DEFAULT_MODEL;
   const fixModel = options?.fixModel ?? scanModel ?? DEFAULT_FIX_MODEL;
   const scanAgentName = options?.agent ?? DEFAULT_AGENT_NAME;
@@ -141,41 +178,66 @@ export function buildDefaultOpencodeConfig(options?: {
   };
 }
 
-export function serializeConfig(config: Config): string {
+export function serializeConfig(config: RuntimeConfig): string {
   return JSON.stringify(config, null, 2);
 }
 
-export function ensureLocalNodeBinsOnPath(): void {
+export function readRuntimeEnvironment(env: NodeJS.ProcessEnv = process.env): RuntimeEnvironment {
+  const openCodeBinary = trimEnvironmentValue(env.OPENSHRIKE_OPENCODE_BINARY);
+  const nodeBinary = trimEnvironmentValue(env.OPENSHRIKE_NODE_BINARY);
+
+  return {
+    path: env.PATH ?? '',
+    ...(openCodeBinary ? {openCodeBinary} : {}),
+    ...(nodeBinary ? {nodeBinary} : {}),
+    openCodeDatabasePath: trimEnvironmentValue(env.OPENSHRIKE_OPENCODE_DB) ?? ':memory:'
+  };
+}
+
+export function ensureLocalNodeBinsOnPath(environment: RuntimeEnvironment): RuntimeEnvironment {
   const toolRoot = findToolRoot();
   const binDirectory = path.join(toolRoot, 'node_modules', '.bin');
-  const currentPath = process.env.PATH ?? '';
-  const segments = currentPath.split(path.delimiter).filter(Boolean);
+  const segments = environment.path.split(path.delimiter).filter(Boolean);
 
-  if (!segments.includes(binDirectory)) {
-    process.env.PATH = [binDirectory, ...segments].join(path.delimiter);
+  if (segments.includes(binDirectory)) {
+    return environment;
   }
+
+  return {
+    ...environment,
+    path: [binDirectory, ...segments].join(path.delimiter)
+  };
+}
+
+export function toProcessEnvironment(environment: RuntimeEnvironment): NodeJS.ProcessEnv {
+  return {
+    PATH: environment.path,
+    OPENSHRIKE_OPENCODE_DB: environment.openCodeDatabasePath,
+    ...(environment.openCodeBinary ? {OPENSHRIKE_OPENCODE_BINARY: environment.openCodeBinary} : {}),
+    ...(environment.nodeBinary ? {OPENSHRIKE_NODE_BINARY: environment.nodeBinary} : {})
+  };
 }
 
 function ensureShrikeAgents(
-  config: Config,
+  config: RuntimeConfig,
   options?: {
     agent?: string | undefined;
     model?: string | undefined;
     fixAgent?: string | undefined;
     fixModel?: string | undefined;
   }
-): Config {
+): RuntimeConfig {
   const defaultModel = options?.model?.trim() || config.model || DEFAULT_MODEL;
   const fixModel = options?.fixModel?.trim()
     || config.agent?.[DEFAULT_FIX_AGENT_NAME]?.model
     || DEFAULT_FIX_MODEL;
   const agentName = options?.agent?.trim() || DEFAULT_AGENT_NAME;
   const fixAgentName = options?.fixAgent?.trim() || DEFAULT_FIX_AGENT_NAME;
-  const defaultAgentConfig: NonNullable<NonNullable<Config['agent']>[string]> =
+  const defaultAgentConfig: RuntimeAgentConfig =
     config.agent?.[agentName]
     ?? config.agent?.[DEFAULT_AGENT_NAME]
     ?? buildDefaultAgentConfig(defaultModel, config.permission);
-  const defaultFixAgentConfig: NonNullable<NonNullable<Config['agent']>[string]> =
+  const defaultFixAgentConfig: RuntimeAgentConfig =
     config.agent?.[fixAgentName]
     ?? config.agent?.[DEFAULT_FIX_AGENT_NAME]
     ?? {
@@ -204,8 +266,8 @@ function ensureShrikeAgents(
 
 function buildDefaultAgentConfig(
   model: string,
-  permission: Config['permission']
-): NonNullable<NonNullable<Config['agent']>[string]> {
+  permission: RuntimeConfig['permission']
+): RuntimeAgentConfig {
   return {
     description: 'Runs OpenShrike checks in a read-only review session.',
     model,
@@ -228,7 +290,7 @@ function collectEnvPlaceholders(value: unknown): string[] {
   return [...found];
 }
 
-function collectDeclaredEnvVars(config: Config): string[] {
+function collectDeclaredEnvVars(config: RuntimeConfig): string[] {
   const result = new Set<string>();
   for (const provider of Object.values(config.provider ?? {})) {
     for (const envVar of provider?.env ?? []) {
@@ -241,7 +303,7 @@ function collectDeclaredEnvVars(config: Config): string[] {
   return [...result];
 }
 
-function stripOptionalAzureEnvVars(config: Config, envVars: string[]): string[] {
+function stripOptionalAzureEnvVars(config: RuntimeConfig, envVars: string[]): string[] {
   const azureOptions = config.provider?.azure?.options;
   if (
     !azureOptions ||
@@ -254,7 +316,7 @@ function stripOptionalAzureEnvVars(config: Config, envVars: string[]): string[] 
   return envVars.filter(value => value !== 'OPENSHRIKE_AZURE_OPENAI_API_VERSION');
 }
 
-function normalizeRuntimeConfig(config: Config): Config {
+function normalizeRuntimeConfig(config: RuntimeConfig): RuntimeConfig {
   if (!config.provider?.azure) {
     return config;
   }
@@ -355,6 +417,11 @@ function resolveEnvPlaceholders<T>(value: T): T {
   }
 
   return value;
+}
+
+function trimEnvironmentValue(value: string | undefined): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed && trimmed.length > 0 ? trimmed : undefined;
 }
 
 function collectPlaceholderMatches(

@@ -213,6 +213,36 @@ describe('createNativeScanSession', () => {
     await session.close();
   });
 
+  it('passes the failed finding into the post-fix recheck evaluation', async () => {
+    mockResolvePolicyDefinition.mockResolvedValue({
+      id: 'policy-a',
+      version: '2026-05-12',
+      checkIds: ['check-a']
+    });
+
+    const failedResult = makeResult('check-a', 'fail');
+    mockEvaluateCheck
+      .mockResolvedValueOnce(failedResult)
+      .mockResolvedValueOnce(makeResult('check-a', 'pass'));
+
+    const session = createNativeScanSession(makeOptions());
+    await session.start();
+
+    const rechecked = await session.requestFix('check-a');
+
+    expect(rechecked.status).toBe('pass');
+    expect(mockEvaluateCheck).toHaveBeenNthCalledWith(1, expect.objectContaining({
+      checkId: 'check-a',
+      recheckBaseline: undefined
+    }));
+    expect(mockEvaluateCheck).toHaveBeenNthCalledWith(2, expect.objectContaining({
+      checkId: 'check-a',
+      recheckBaseline: failedResult
+    }));
+
+    await session.close();
+  });
+
   it('builds a persistable report snapshot while checks are still pending', async () => {
     mockResolvePolicyDefinition.mockResolvedValue({
       id: 'policy-a',

@@ -24,10 +24,21 @@ const parallelismSchema = z.union([
   z.coerce.number().int().min(1)
 ]);
 
+const checkResultSchema = z.object({
+  id: z.string().trim().min(1),
+  version: z.string().trim().min(1),
+  status: z.enum(['pass', 'fail', 'unknown']),
+  confidence: z.enum(['HIGH', 'MEDIUM', 'LOW']),
+  evidence: z.array(z.string()),
+  rationale: z.string(),
+  remediation: z.array(z.string())
+});
+
 const rawScanOptionsSchema = z.object({
   checkId: z.string().trim().min(1).optional(),
   policyId: z.string().trim().min(1).optional(),
   projectChecksDir: z.string().trim().min(1).optional(),
+  recheckBaseline: checkResultSchema.optional(),
   repoPath: z.string().trim().min(1).optional(),
   outputFormat: z.enum(OUTPUT_VALUES).optional(),
   agent: z.string().trim().min(1).optional(),
@@ -53,6 +64,7 @@ const scanOptionsSchema = z
     checkId: z.string().trim().min(1).optional(),
     policyId: z.string().trim().min(1).optional(),
     projectChecksDir: z.string().trim().min(1).optional(),
+    recheckBaseline: checkResultSchema.optional(),
     repoPath: z.string().trim().min(1).default('.'),
     outputFormat: z.enum(OUTPUT_VALUES).default(DEFAULT_OUTPUT),
     agent: z.string().trim().min(1).optional(),

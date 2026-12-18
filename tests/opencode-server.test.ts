@@ -1,5 +1,6 @@
 import {EventEmitter} from 'node:events';
 import {afterEach, describe, expect, it, vi} from 'vitest';
+import type {RuntimeEnvironment} from '../src/lib/config.js';
 
 const mockSpawn = vi.fn();
 const mockCreateOpencodeClient = vi.fn();
@@ -27,12 +28,17 @@ const {createManagedOpencodeServer} = await import('../src/lib/opencode-server.j
 afterEach(() => {
   vi.clearAllMocks();
   vi.restoreAllMocks();
-  delete process.env.OPENSHRIKE_OPENCODE_BINARY;
-  delete process.env.OPENSHRIKE_OPENCODE_DB;
-  delete process.env.OPENSHRIKE_NODE_BINARY;
 });
 
 describe('createManagedOpencodeServer', () => {
+  function createEnvironment(overrides: Partial<RuntimeEnvironment> = {}): RuntimeEnvironment {
+    return {
+      path: '/usr/bin',
+      openCodeDatabasePath: ':memory:',
+      ...overrides
+    };
+  }
+
   it('kills the OpenCode process group on close', async () => {
     const proc = new FakeChildProcess();
     mockAccess.mockRejectedValue(new Error('missing'));
@@ -50,6 +56,7 @@ describe('createManagedOpencodeServer', () => {
 
     const serverPromise = createManagedOpencodeServer({
       config: {},
+      environment: createEnvironment(),
       port: 42113
     });
 
@@ -84,7 +91,6 @@ describe('createManagedOpencodeServer', () => {
 
   it('prefers the bundled OpenCode launcher when available', async () => {
     const proc = new FakeChildProcess();
-    process.env.OPENSHRIKE_NODE_BINARY = '/usr/local/bin/node';
     mockFindToolRoot.mockReturnValue('/tool');
     mockAccess.mockResolvedValue(undefined);
     mockSpawn.mockReturnValue(proc);
@@ -92,6 +98,7 @@ describe('createManagedOpencodeServer', () => {
 
     const serverPromise = createManagedOpencodeServer({
       config: {},
+      environment: createEnvironment({nodeBinary: '/usr/local/bin/node'}),
       port: 42113
     });
 
@@ -123,12 +130,12 @@ describe('createManagedOpencodeServer', () => {
 
   it('uses the explicitly configured OpenCode binary when provided', async () => {
     const proc = new FakeChildProcess();
-    process.env.OPENSHRIKE_OPENCODE_BINARY = '/tmp/fake-opencode';
     mockSpawn.mockReturnValue(proc);
     mockCreateOpencodeClient.mockReturnValue({tag: 'client'});
 
     const serverPromise = createManagedOpencodeServer({
       config: {},
+      environment: createEnvironment({openCodeBinary: '/tmp/fake-opencode'}),
       port: 42113
     });
 
@@ -158,7 +165,6 @@ describe('createManagedOpencodeServer', () => {
 
   it('allows overriding the OpenCode database path explicitly', async () => {
     const proc = new FakeChildProcess();
-    process.env.OPENSHRIKE_OPENCODE_DB = '/tmp/openshrike-opencode.db';
     mockAccess.mockRejectedValue(new Error('missing'));
     mockFindToolRoot.mockReturnValue('/tool');
     mockSpawn.mockReturnValue(proc);
@@ -166,6 +172,7 @@ describe('createManagedOpencodeServer', () => {
 
     const serverPromise = createManagedOpencodeServer({
       config: {},
+      environment: createEnvironment({openCodeDatabasePath: '/tmp/openshrike-opencode.db'}),
       port: 42113
     });
 

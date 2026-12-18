@@ -350,18 +350,7 @@ describe('scan terminal e2e', () => {
       expect(exit.exitCode).toBe(1);
       expect(mockServer.requests).toHaveLength(0);
 
-      const error = extractJsonValue<{
-        error: {
-          code: string;
-          message: string;
-          details: {
-            configPath: string;
-            model: string;
-            missingEnvVars: string[];
-            actions: string[];
-          };
-        };
-      }>(session.rawOutput());
+      const error = extractJsonValue(session.rawOutput(), isMissingEnvironmentErrorResponse);
       expect(error.error.code).toBe('MISSING_ENVIRONMENT');
       expect(error.error.message).toBe('OpenCode provider setup is incomplete, so checks could not start.');
       expect(error.error.details.configPath).toBe(path.join(fixture.repoRoot, '.openshrike', 'opencode.json'));
@@ -411,13 +400,7 @@ describe('scan terminal e2e', () => {
       expect(exit.exitCode).toBe(1);
       expect(mockServer.requests).toHaveLength(0);
 
-      const error = extractJsonValue<{
-        error: {
-          code: string;
-          message: string;
-          details: null;
-        };
-      }>(session.rawOutput());
+      const error = extractJsonValue(session.rawOutput(), isNoChangesInScopeErrorResponse);
       expect(error.error.code).toBe('NO_CHANGES_IN_SCOPE');
       expect(error.error.message).toBe('There are no uncommitted changes in the current folder.');
       expect(error.error.details).toBeNull();
@@ -867,10 +850,10 @@ function expectPhase1Prompt(request: MockAiRequest, fixture: Phase1ScanFixture):
 }
 
 function extractJsonReport(rawOutput: string): ScanReport {
-  return extractJsonValue<ScanReport>(rawOutput);
+  return extractJsonValue(rawOutput, isScanReport);
 }
 
-function extractJsonValue<T>(rawOutput: string): T {
+function extractJsonValue<T>(rawOutput: string, isValue: (value: unknown) => value is T): T {
   const start = rawOutput.indexOf('{');
   const end = rawOutput.lastIndexOf('}');
 
@@ -878,7 +861,7 @@ function extractJsonValue<T>(rawOutput: string): T {
     throw new Error(`Could not locate a JSON value in terminal output:\n${rawOutput}`);
   }
 
-  return JSON.parse(rawOutput.slice(start, end + 1)) as T;
+  return parseJson(rawOutput.slice(start, end + 1), isValue);
 }
 
 async function writeProjectCheck(repoRoot: string, checkId: string, definition: string): Promise<void> {
@@ -933,7 +916,7 @@ async function readJsonLines(filePath: string): Promise<Array<{kind: string; dat
     .split(/\r?\n/u)
     .map(line => line.trim())
     .filter(Boolean)
-    .map(line => JSON.parse(line) as {kind: string; data: unknown});
+    .map(line => parseJson(line, isJsonLineEntry));
 }
 
 async function readRecordJsonLines(filePath: string): Promise<Array<Record<string, unknown>>> {
@@ -942,7 +925,83 @@ async function readRecordJsonLines(filePath: string): Promise<Array<Record<strin
     .split(/\r?\n/u)
     .map(line => line.trim())
     .filter(Boolean)
-    .map(line => JSON.parse(line) as Record<string, unknown>);
+    .map(line => parseJson(line, isRecord));
+}
+
+function parseJson<T>(raw: string, isValue: (value: unknown) => value is T): T {
+  const parsed: unknown = JSON.parse(raw);
+  if (!isValue(parsed)) {
+    throw new Error('Parsed JSON had an unexpected shape.');
+  }
+
+  return parsed;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(item => typeof item === 'string');
+}
+
+function isScanReport(value: unknown): value is ScanReport {
+  if (!isRecord(value)) {
+    return false;
+  }
+
+  const summary = value.summary;
+  return typeof value.bundle_id === 'string'
+    && typeof value.policy_version === 'string'
+    && isRecord(value.repo)
+    && typeof value.repo.path === 'string'
+    && isRecord(summary)
+    && typeof summary.total_checks === 'number'
+    && typeof summary.passed === 'number'
+    && typeof summary.failed === 'number'
+    && typeof summary.unknown === 'number'
+    && Array.isArray(value.checks);
+}
+
+function isJsonLineEntry(value: unknown): value is {kind: string; data: unknown} {
+  return isRecord(value) && typeof value.kind === 'string' && 'data' in value;
+}
+
+function isMissingEnvironmentErrorResponse(value: unknown): value is {
+  error: {
+    code: string;
+    message: string;
+    details: {
+      configPath: string;
+      model: string;
+      missingEnvVars: string[];
+      actions: string[];
+    };
+  };
+} {
+  return isRecord(value)
+    && isRecord(value.error)
+    && typeof value.error.code === 'string'
+    && typeof value.error.message === 'string'
+    && isRecord(value.error.details)
+    && typeof value.error.details.configPath === 'string'
+    && typeof value.error.details.model === 'string'
+    && isStringArray(value.error.details.missingEnvVars)
+    && isStringArray(value.error.details.actions);
+}
+
+function isNoChangesInScopeErrorResponse(value: unknown): value is {
+  error: {
+    code: string;
+    message: string;
+    details: null;
+  };
+} {
+  return isRecord(value)
+    && isRecord(value.error)
+    && typeof value.error.code === 'string'
+    && typeof value.error.message === 'string'
+    && value.error.details === null;
 }
 
 const PARALLEL_CHECK_FIXTURES = [

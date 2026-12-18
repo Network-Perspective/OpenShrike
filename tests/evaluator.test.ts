@@ -96,6 +96,30 @@ describe('evaluator', () => {
     expect(prompt.trimEnd().endsWith('+const value = 1;')).toBe(true);
   });
 
+  it('includes the previous failed finding when building a post-fix recheck prompt', () => {
+    const prompt = buildPrompt(
+      'check-a',
+      '# check definition',
+      '/workspace/repo',
+      scopeContext,
+      {
+        id: 'check-a',
+        version: '0.1.0',
+        status: 'fail',
+        confidence: 'HIGH',
+        evidence: ['src/example.ts:1'],
+        rationale: 'The previous finding still points at an unsafe cast.',
+        remediation: ['Validate before casting.']
+      }
+    );
+
+    expect(prompt).toContain('Recheck baseline:');
+    expect(prompt).toContain('This is a post-fix verification rerun for a finding that previously failed.');
+    expect(prompt).toContain('"status": "fail"');
+    expect(prompt).toContain('The previous finding still points at an unsafe cast.');
+    expect(prompt).toContain('Re-assess the previously cited evidence before concluding pass.');
+  });
+
   it('omits oversized scope evidence from the prompt and points the agent at scoped files', () => {
     const prompt = buildPrompt(
       'check-a',

@@ -39,12 +39,14 @@ export function buildActionScanOptions(options: {
   request: SavedScanRequest;
   repoPath: string;
   checkId: string;
+  baseline?: CheckResult | undefined;
 }): ScanCommandOptions {
   return {
     ...options.base,
     checkId: options.checkId,
     policyId: undefined,
     projectChecksDir: options.request.projectChecksDir ?? undefined,
+    ...(options.baseline ? {recheckBaseline: options.baseline} : {}),
     repoPath: options.repoPath,
     scanScope: options.request.scanScope,
     scanTarget: options.request.scanTarget ?? undefined,
@@ -76,6 +78,7 @@ export async function recheckSingleCheck(options: {
   request: SavedScanRequest;
   repoPath: string;
   checkId: string;
+  baseline?: CheckResult | undefined;
   onRuntimeEvent?: ((event: ScanRuntimeEvent) => void) | undefined;
 }): Promise<CheckResult> {
   const report = await runScan(
@@ -83,7 +86,8 @@ export async function recheckSingleCheck(options: {
       base: options.base,
       request: options.request,
       repoPath: options.repoPath,
-      checkId: options.checkId
+      checkId: options.checkId,
+      ...(options.baseline ? {baseline: options.baseline} : {})
     }),
     options.onRuntimeEvent
       ? {
@@ -128,6 +132,7 @@ export async function fixAndRecheckCheck(options: {
       request: options.request,
       repoPath,
       checkId: options.check.id,
+      baseline: options.check,
       ...(options.onRuntimeEvent ? {onRuntimeEvent: options.onRuntimeEvent} : {})
     });
   }
@@ -218,6 +223,7 @@ export async function fixAndRecheckCheck(options: {
     request: options.request,
     repoPath,
     checkId: options.check.id,
+    baseline: options.check,
     ...(options.onRuntimeEvent ? {onRuntimeEvent: options.onRuntimeEvent} : {})
   });
 }

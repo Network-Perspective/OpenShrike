@@ -73,6 +73,16 @@ export interface ScanState {
   initEnvironment: InitEnvironmentState;
 }
 
+type Primitive = string | number | boolean | bigint | symbol | null | undefined;
+
+export type DeepReadonly<T> = T extends Primitive | ((...args: never[]) => unknown)
+  ? T
+  : T extends readonly (infer U)[]
+    ? readonly DeepReadonly<U>[]
+    : {readonly [K in keyof T]: DeepReadonly<T[K]>};
+
+export type ScanStateSnapshot = DeepReadonly<ScanState>;
+
 const DEFAULT_SELECTED_FINDING_ID = 'BP-SEC-001';
 
 const SAMPLE_FINDINGS: Finding[] = [
@@ -415,6 +425,25 @@ export function createEmptyScanState(input: {
   };
 }
 
+export function cloneScanState(state: ScanState): ScanState {
+  return {
+    ...state,
+    counts: {
+      ...state.counts
+    },
+    findings: state.findings.map(cloneFinding),
+    outputLines: [...state.outputLines],
+    warnings: [...state.warnings],
+    initEnvironment: {
+      ...state.initEnvironment
+    }
+  };
+}
+
+export function createScanStateSnapshot(state: ScanState): ScanStateSnapshot {
+  return cloneScanState(state);
+}
+
 export function getDefaultSelectedFindingId(state: ScanState): string | null {
   const preferredFinding = findFindingById(state, DEFAULT_SELECTED_FINDING_ID);
   if (preferredFinding) {
@@ -504,4 +533,28 @@ function compareStatus(left: FindingStatus, right: FindingStatus): number {
   };
 
   return order[left] - order[right];
+}
+
+function cloneFinding(finding: Finding): Finding {
+  return {
+    ...finding,
+    remediation: [...finding.remediation],
+    evidence: finding.evidence.map(cloneEvidenceItem)
+  };
+}
+
+function cloneEvidenceItem(evidenceItem: EvidenceItem): EvidenceItem {
+  if (!evidenceItem.codeSnippet) {
+    return {
+      ...evidenceItem
+    };
+  }
+
+  return {
+    ...evidenceItem,
+    codeSnippet: {
+      ...evidenceItem.codeSnippet,
+      lines: [...evidenceItem.codeSnippet.lines]
+    }
+  };
 }

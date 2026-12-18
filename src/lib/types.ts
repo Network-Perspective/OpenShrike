@@ -133,6 +133,7 @@ export interface ScanCommandOptions {
   checkId?: string | undefined;
   policyId?: string | undefined;
   projectChecksDir?: string | undefined;
+  recheckBaseline?: CheckResult | undefined;
   repoPath: string;
   outputFormat: OutputFormat;
   agent?: string | undefined;
