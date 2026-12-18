@@ -5,6 +5,7 @@ export default defineConfig({
   format: ['esm'],
   target: 'node22',
   platform: 'node',
+  noExternal: ['@opencode-ai/sdk'],
   clean: true,
   outDir: 'dist'
 });

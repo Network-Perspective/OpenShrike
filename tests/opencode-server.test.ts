@@ -15,7 +15,7 @@ vi.mock('node:fs/promises', () => ({
   access: mockAccess
 }));
 
-vi.mock('@opencode-ai/sdk', () => ({
+vi.mock('@opencode-ai/sdk/client', () => ({
   createOpencodeClient: mockCreateOpencodeClient
 }));
 

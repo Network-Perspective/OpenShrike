@@ -2,7 +2,7 @@ import {spawn, type ChildProcessByStdio} from 'node:child_process';
 import {access} from 'node:fs/promises';
 import path from 'node:path';
 import type {Readable} from 'node:stream';
-import {createOpencodeClient, type OpencodeClient} from '@opencode-ai/sdk';
+import {createOpencodeClient, type OpencodeClient} from '@opencode-ai/sdk/client';
 import {toProcessEnvironment, type RuntimeConfig, type RuntimeEnvironment} from './config.js';
 import {OPENCODE_SERVER_CLOSE_TIMEOUT_MS, OPENCODE_SERVER_START_TIMEOUT_MS} from './constants.js';
 import {findToolRoot} from './project-root.js';
