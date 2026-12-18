@@ -131,13 +131,13 @@ export async function loadLastScanState(repoPath: string): Promise<{
     if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') {
       throw new CliError(
         'INVALID_ARGUMENTS',
-        `Saved last-scan state not found at ${paths.jsonPath}. Run \`shrike scan\` first.`
+        'Saved last-scan state not found. Run `shrike scan` first.'
       );
     }
 
     throw new CliError(
       'SCAN_FAILED',
-      `Failed to read saved last-scan state at ${paths.jsonPath}: ${error instanceof Error ? error.message : String(error)}`
+      'Failed to read saved last-scan state.'
     );
   }
 
@@ -147,7 +147,7 @@ export async function loadLastScanState(repoPath: string): Promise<{
   } catch (error) {
     throw new CliError(
       'INVALID_ARGUMENTS',
-      `Saved last-scan state at ${paths.jsonPath} is incompatible or unreadable: ${error instanceof Error ? error.message : String(error)}`
+      'Saved last-scan state is incompatible or unreadable.'
     );
   }
 

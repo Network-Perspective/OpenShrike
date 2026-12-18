@@ -1,10 +1,13 @@
 import {
+  cloneScanState,
+  createScanStateSnapshot,
   findFindingById,
   getDefaultSelectedFindingId,
   sortFindings,
   type Finding,
   type FindingSortMode,
-  type ScanState
+  type ScanState,
+  type ScanStateSnapshot
 } from './scan-data.js';
 import type {InitEnvironmentState} from './init-environment-state.js';
 import {buildScanViewModel, type ScanViewModel} from './scan-view-model.js';
@@ -21,12 +24,12 @@ export class OpenShrikeExtensionModel {
     state: ScanState,
     initialFindingId: string | null
   ) {
-    this.state = state;
+    this.state = cloneScanState(state);
     this.selectedFindingId = initialFindingId;
   }
 
-  getState(): ScanState {
-    return this.state;
+  getState(): ScanStateSnapshot {
+    return createScanStateSnapshot(this.state);
   }
 
   getSelectedFindingId(): string | null {
@@ -62,10 +65,10 @@ export class OpenShrikeExtensionModel {
   }
 
   setState(nextState: ScanState): void {
-    this.state = {
+    this.state = cloneScanState({
       ...nextState,
       initEnvironment: nextState.initEnvironment ?? this.state.initEnvironment
-    };
+    });
 
     if (this.selectedFindingId && findFindingById(this.state, this.selectedFindingId)) {
       this.emit();
@@ -83,7 +86,9 @@ export class OpenShrikeExtensionModel {
 
     this.state = {
       ...this.state,
-      initEnvironment
+      initEnvironment: {
+        ...initEnvironment
+      }
     };
     this.emit();
   }

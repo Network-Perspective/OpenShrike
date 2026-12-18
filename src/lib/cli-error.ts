@@ -52,12 +52,14 @@ export function renderCliError(error: CliError, format: OutputFormat): string {
 }
 
 export function renderCliErrorJson(error: CliError): string {
+  const publicMessage = getPublicCliErrorMessage(error);
+  const publicDetails = getPublicCliErrorDetails(error);
   return JSON.stringify(
     {
       error: {
         code: error.code,
-        message: error.message,
-        details: error.details ?? null
+        message: publicMessage,
+        details: publicDetails
       }
     },
     null,
@@ -66,14 +68,16 @@ export function renderCliErrorJson(error: CliError): string {
 }
 
 export function renderCliErrorMarkdown(error: CliError): string {
+  const publicMessage = getPublicCliErrorMessage(error);
+  const publicDetails = getPublicCliErrorDetails(error);
   const lines = [
     '# OpenShrike Error',
     '',
-    error.message,
+    publicMessage,
     '',
     `- Code: \`${error.code}\``
   ];
-  const detailLines = renderCliErrorDetailsMarkdown(error.details);
+  const detailLines = renderCliErrorDetailsMarkdown(publicDetails);
   if (detailLines.length > 0) {
     lines.push('', ...detailLines);
   }
@@ -109,6 +113,46 @@ export async function resolveCliOutputFormatFromArgv(argv: string[]): Promise<Ou
 function normalizeCliErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
   return message.replace(/^error:\s*/i, '').trim();
+}
+
+export function getPublicCliErrorMessage(error: CliError): string {
+  switch (error.code) {
+    case 'INVALID_ARGUMENTS':
+    case 'UNKNOWN_REFERENCE':
+    case 'MISSING_ENVIRONMENT':
+    case 'NO_CHANGES_IN_SCOPE':
+    case 'READ_ONLY_GUARDRAIL_VIOLATION':
+    case 'OPENCODE_PROVIDER_SETUP_FAILED':
+    case 'OPENCODE_RUNTIME_START_FAILED':
+    case 'OPENCODE_RUNTIME_FAILED':
+      return error.message;
+    case 'INVALID_RUNTIME_CONFIG':
+      return 'OpenCode runtime config could not be loaded.';
+    case 'SCAN_FAILED':
+      return 'Scan failed.';
+    default:
+      return 'Request failed.';
+  }
+}
+
+export function getPublicCliErrorDetails(error: CliError): Record<string, unknown> | null {
+  if (error.code !== 'MISSING_ENVIRONMENT') {
+    return null;
+  }
+
+  if (!error.details || typeof error.details !== 'object' || Array.isArray(error.details)) {
+    return null;
+  }
+
+  const missingEnvVars = Array.isArray((error.details as {missingEnvVars?: unknown}).missingEnvVars)
+    ? (error.details as {missingEnvVars: unknown[]}).missingEnvVars
+        .map(value => String(value).trim())
+        .filter(Boolean)
+    : [];
+
+  return missingEnvVars.length > 0
+    ? {missingEnvVars}
+    : null;
 }
 
 function renderCliErrorDetailsMarkdown(details: unknown): string[] {

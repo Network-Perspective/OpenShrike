@@ -7,7 +7,12 @@ import {
   type OpencodeClient,
   type Part
 } from '@opencode-ai/sdk';
-import {ensureLocalNodeBinsOnPath} from './config.js';
+import {
+  ensureLocalNodeBinsOnPath,
+  readRuntimeEnvironment,
+  type RuntimeConfig,
+  type RuntimeEnvironment
+} from './config.js';
 import {
   OPENCODE_DELETE_TIMEOUT_MS,
   OPENCODE_POLL_TIMEOUT_MS,
@@ -37,7 +42,8 @@ export interface RuntimeEventEnvelope {
 
 export interface OpenCodeRuntimeOptions {
   repoPath: string;
-  config: import('@opencode-ai/sdk').Config;
+  config: RuntimeConfig;
+  environment?: RuntimeEnvironment;
   onEvent?: ((event: RuntimeEventEnvelope) => void) | undefined;
   logger?: ScanLogger | null;
 }
@@ -62,10 +68,11 @@ export class OpenCodeRuntime {
   ) {}
 
   static async create(options: OpenCodeRuntimeOptions): Promise<OpenCodeRuntime> {
-    ensureLocalNodeBinsOnPath();
+    const environment = ensureLocalNodeBinsOnPath(options.environment ?? readRuntimeEnvironment());
     const port = await findAvailablePort();
     const server = await createManagedOpencodeServer({
       config: options.config,
+      environment,
       port,
       logger: options.logger ?? null
     });

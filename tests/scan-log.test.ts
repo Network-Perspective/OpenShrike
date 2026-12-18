@@ -32,11 +32,36 @@ describe('createScanLogger', () => {
     expect(lines[0]).toBeDefined();
     expect(lines[1]).toBeDefined();
 
-    const opened = JSON.parse(lines[0]!) as {kind: string};
-    const entry = JSON.parse(lines[1]!) as {kind: string; data: {nested: {ok: boolean}}};
+    const opened = parseJson(lines[0]!, isKindEntry);
+    const entry = parseJson(lines[1]!, isNestedEntry);
 
     expect(opened.kind).toBe('log.opened');
     expect(entry.kind).toBe('example');
     expect(entry.data.nested.ok).toBe(true);
   });
 });
+
+function parseJson<T>(raw: string, isValue: (value: unknown) => value is T): T {
+  const parsed: unknown = JSON.parse(raw);
+  if (!isValue(parsed)) {
+    throw new Error('Parsed JSON had an unexpected shape.');
+  }
+
+  return parsed;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isKindEntry(value: unknown): value is {kind: string} {
+  return isRecord(value) && typeof value.kind === 'string';
+}
+
+function isNestedEntry(value: unknown): value is {kind: string; data: {nested: {ok: boolean}}} {
+  return isRecord(value)
+    && typeof value.kind === 'string'
+    && isRecord(value.data)
+    && isRecord(value.data.nested)
+    && typeof value.data.nested.ok === 'boolean';
+}

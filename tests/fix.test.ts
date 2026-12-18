@@ -122,6 +122,27 @@ describe('recheckSingleCheck', () => {
     expect(result.status).toBe('pass');
     expect(seenEvents).toEqual([runtimeEvent]);
   });
+
+  it('passes the original failed finding into the recheck scan request', async () => {
+    const baseline = makeCheck('check-a', 'fail');
+    mockRunScan.mockResolvedValue(makeReport('check-a', 'pass'));
+
+    await recheckSingleCheck({
+      base: makeOptions({runtimeMode: 'docker'}),
+      request: makeRequest({runtimeMode: 'docker'}),
+      repoPath: '/repo',
+      checkId: 'check-a',
+      baseline
+    });
+
+    expect(mockRunScan).toHaveBeenCalledWith(
+      expect.objectContaining({
+        checkId: 'check-a',
+        recheckBaseline: baseline
+      }),
+      expect.any(Object)
+    );
+  });
 });
 
 describe('fixAndRecheckCheck', () => {

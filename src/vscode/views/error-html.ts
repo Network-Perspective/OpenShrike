@@ -1,5 +1,5 @@
 export function renderExtensionErrorHtml(title: string, error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
+  const message = getPublicExtensionErrorMessage(error);
 
   return `
     <!DOCTYPE html>
@@ -37,6 +37,14 @@ export function renderExtensionErrorHtml(title: string, error: unknown): string 
       </body>
     </html>
   `;
+}
+
+function getPublicExtensionErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.message.trim()) {
+    return 'OpenShrike could not complete that request.';
+  }
+
+  return 'OpenShrike could not complete that request.';
 }
 
 function escapeHtml(value: string): string {

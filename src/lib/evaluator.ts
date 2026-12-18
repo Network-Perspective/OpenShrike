@@ -81,6 +81,7 @@ export interface EvaluateCheckOptions {
   model: string;
   workerId?: string | undefined;
   scopeContext: ScanScopeContext;
+  recheckBaseline?: CheckResult | undefined;
   emulateOpencode: boolean;
   runtime: OpenCodeRuntime | null;
 }
@@ -97,7 +98,13 @@ export async function evaluateCheck(options: EvaluateCheckOptions): Promise<Chec
   const definition = await readCheckDefinition(options.checkId, {
     checksDirectory: options.projectChecksDir
   });
-  const prompt = buildPrompt(options.checkId, definition, options.repoPath, options.scopeContext);
+  const prompt = buildPrompt(
+    options.checkId,
+    definition,
+    options.repoPath,
+    options.scopeContext,
+    options.recheckBaseline
+  );
   const systemPrompt = await loadScanSystemPrompt();
   const responseText = await options.runtime.runPrompt({
     prompt,
@@ -239,7 +246,8 @@ export function buildPrompt(
   checkId: string,
   checkDefinition: string,
   repoPath: string,
-  scopeContext: ScanScopeContext
+  scopeContext: ScanScopeContext,
+  recheckBaseline?: CheckResult
 ): string {
   const sections = [
     [
@@ -266,6 +274,9 @@ export function buildPrompt(
       ...buildPromptRules(scopeContext)
     ].join('\n')
   ];
+  if (recheckBaseline) {
+    sections.push(buildRecheckContextSection(recheckBaseline));
+  }
   const scopeEvidenceSection = buildScopeEvidenceSection(scopeContext);
   if (scopeEvidenceSection) {
     sections.push(scopeEvidenceSection);
@@ -357,6 +368,21 @@ function buildScopeSection(scopeContext: ScanScopeContext): string {
   }
 
   return lines.join('\n');
+}
+
+function buildRecheckContextSection(recheckBaseline: CheckResult): string {
+  return [
+    'Recheck baseline:',
+    'This is a post-fix verification rerun for a finding that previously failed.',
+    'Previous failed result:',
+    '```json',
+    JSON.stringify(recheckBaseline, null, 2),
+    '```',
+    'Verification rules:',
+    '- Re-assess the previously cited evidence before concluding pass.',
+    '- If the prior evidence still violates the check, return status="fail".',
+    '- If the prior evidence is fixed, still inspect the rest of the allowed scope before concluding pass.'
+  ].join('\n');
 }
 
 function buildPromptRules(scopeContext: ScanScopeContext): string[] {
