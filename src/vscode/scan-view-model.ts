@@ -1,6 +1,7 @@
 import {formatCheckIdDisplay} from '../lib/check-display.js';
 import {SHRIKE_CLI_INSTALL_COMMAND, type InitEnvironmentState} from './init-environment-state.js';
 import {
+  cloneFinding,
   formatConfidence,
   getStatusLabel,
   sortFindings,
@@ -81,7 +82,8 @@ export function buildScanViewModel(input: {
   const hasWorkspace = state.workspaceName !== 'No Workspace Open';
   const sortedFindings = sortFindings(state.findings, sortMode);
   const items = buildFindingItems(sortedFindings, selectedFindingId);
-  const selectedFinding = state.findings.find(finding => finding.id === selectedFindingId) ?? null;
+  const selected = state.findings.find(finding => finding.id === selectedFindingId);
+  const selectedFinding = selected ? cloneFinding(selected) : null;
   const statusBarText = buildStatusBarText(state);
   const statusBarTooltip = buildStatusBarTooltip(state);
 
@@ -99,7 +101,7 @@ export function buildScanViewModel(input: {
     runtimeModeLabel: state.runtimeModeLabel,
     parallelismLabel: state.parallelismLabel,
     activeOperationLabel: state.activeOperationLabel,
-    counts: state.counts,
+    counts: {...state.counts},
     visibleFindingCount: state.findings.length,
     checksHeading: `Checks (${state.findings.length})`,
     sortMode,
@@ -132,7 +134,7 @@ export function buildScanViewModel(input: {
     canCancel: state.canCancel,
     hasFindings: state.findings.length > 0,
     isInitialized: state.isInitialized,
-    initEnvironment: state.initEnvironment,
+    initEnvironment: {...state.initEnvironment},
     canRunInit: hasWorkspace && !state.isInitialized && state.initEnvironment.statusKind === 'ready',
     showInstallNodeAction: hasWorkspace && !state.isInitialized && ['missing', 'unsupported'].includes(state.initEnvironment.statusKind),
     showInstallShrikeAction: hasWorkspace && !state.isInitialized && state.initEnvironment.statusKind === 'cli-missing',

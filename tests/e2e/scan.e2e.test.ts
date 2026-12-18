@@ -353,14 +353,7 @@ describe('scan terminal e2e', () => {
       const error = extractJsonValue(session.rawOutput(), isMissingEnvironmentErrorResponse);
       expect(error.error.code).toBe('MISSING_ENVIRONMENT');
       expect(error.error.message).toBe('OpenCode provider setup is incomplete, so checks could not start.');
-      expect(error.error.details.configPath).toBe(path.join(fixture.repoRoot, '.openshrike', 'opencode.json'));
-      expect(error.error.details.model).toBe('openai/gpt-4o-mini');
-      expect(error.error.details.missingEnvVars).toEqual(['OPENAI_API_KEY']);
-      expect(error.error.details.actions).toEqual(expect.arrayContaining([
-        expect.stringContaining('OpenShrike uses OpenCode as its agent execution layer'),
-        expect.stringContaining('OPENAI_API_KEY'),
-        expect.stringContaining('https://opencode.ai/docs/providers/')
-      ]));
+      expect(error.error.details).toEqual({missingEnvVars: ['OPENAI_API_KEY']});
     } finally {
       await session?.close();
       await mockServer.close();
@@ -971,12 +964,7 @@ function isMissingEnvironmentErrorResponse(value: unknown): value is {
   error: {
     code: string;
     message: string;
-    details: {
-      configPath: string;
-      model: string;
-      missingEnvVars: string[];
-      actions: string[];
-    };
+    details: {missingEnvVars: string[]};
   };
 } {
   return isRecord(value)
@@ -984,10 +972,7 @@ function isMissingEnvironmentErrorResponse(value: unknown): value is {
     && typeof value.error.code === 'string'
     && typeof value.error.message === 'string'
     && isRecord(value.error.details)
-    && typeof value.error.details.configPath === 'string'
-    && typeof value.error.details.model === 'string'
-    && isStringArray(value.error.details.missingEnvVars)
-    && isStringArray(value.error.details.actions);
+    && isStringArray(value.error.details.missingEnvVars);
 }
 
 function isNoChangesInScopeErrorResponse(value: unknown): value is {
