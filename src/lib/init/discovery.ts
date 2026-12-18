@@ -137,11 +137,11 @@ export async function discoverOpenCodeSetup(toolRoot: string, cwd: string): Prom
   const defaultModel = parsedConfig?.defaultModel ?? null;
   let modelDiscoveryError: string | undefined;
 
-  if (authPresent && binaryPath && models.length === 0) {
+  if (authPresent && binaryPath) {
     try {
       const discoveredModels = await discoverModelsFromBinary(binaryPath, cwd);
       providers = mergeStringLists(providers, discoveredModels.providers);
-      models = discoveredModels.models;
+      models = mergeStringLists(models, discoveredModels.models);
     } catch (error) {
       modelDiscoveryError = error instanceof Error ? error.message : String(error);
     }
