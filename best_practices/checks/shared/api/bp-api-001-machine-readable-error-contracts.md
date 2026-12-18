@@ -31,7 +31,7 @@ Changed error paths, exception mappers, OpenAPI or protobuf error schemas, statu
 Normal client-visible failures use one stable structured envelope, carry machine-readable identifiers or codes, distinguish retryable from permanent failures, and avoid leaking stack traces or raw exception dumps.
 
 ## Fail criteria
-The interface returns plain strings or ad hoc payloads, mixes incompatible error shapes, forces clients to match human text, or reports failed requests as successful `2xx` responses.
+The interface returns plain strings or ad hoc payloads, mixes incompatible error shapes, forces clients to match human text, reports failed requests as successful `2xx` responses, or lets missing-resource lookups fall through to unstructured exceptions instead of a documented `404` or validation-style error contract.
 
 ## Do not flag
 Internal exceptions that are mapped before crossing the boundary, browser HTML flows, or alternate structured envelopes that are already consistent and documented.

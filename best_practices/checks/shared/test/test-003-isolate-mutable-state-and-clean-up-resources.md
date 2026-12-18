@@ -37,7 +37,7 @@ Check fixture scopes, temp paths, shared identifiers, teardown logic, singleton 
 Each test gets fresh mutable state or uses explicit reset and cleanup. Persistent artifacts, accounts, and paths are unique per test or run, and the teardown is visible or framework-managed.
 
 ## Fail criteria
-Tests mutate shared state without resetting it, reuse fixed mutable resources across runs, or leak created artifacts into later tests.
+Tests mutate shared state without resetting it, reuse fixed mutable resources across runs, use teardown that targets the wrong resource identifier, or leak created artifacts into later tests.
 
 ## Do not flag
 Immutable shared fixtures, read-only reference data, or framework-managed temp resources and rollback mechanisms that are clearly active.

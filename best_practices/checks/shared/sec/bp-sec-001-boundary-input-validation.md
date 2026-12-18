@@ -45,10 +45,10 @@ Applies to HTTP endpoints, RPC handlers, webhooks, CLI entrypoints, message cons
 Changed boundary handlers, schema parsers, DTO binding, regex or enum validation, and whether validation runs before side effects begin.
 
 ## Pass criteria
-Server-side validation is explicit and reviewable. Constrained fields use types, schemas, allowlists, ranges, or fixed enums before the data is used.
+Server-side validation is explicit and reviewable. Constrained fields use types, schemas, allowlists, ranges, or fixed enums, and normalize canonical forms before enforcement when equivalent representations matter. For constrained URL or origin values, especially before server-side fetches, callbacks, or security-sensitive framing decisions, validation parses the value into canonical components, allows only expected schemes and destination hosts, and compares exact origin or host fields rather than relying on prefix, suffix-only, substring, or spoofable `Referer` header checks. Any normalization or derivation that runs before validation is nil-safe or otherwise guards missing required input before the data is used.
 
 ## Fail criteria
-Raw external input flows into business logic, persistence, authorization, or command execution with no visible validation, or the code relies only on ad hoc denylist filtering as the primary barrier.
+Raw external input flows into business logic, persistence, authorization, command execution, or frame-protection decisions with no visible validation, or the code relies only on ad hoc denylist filtering or spoofable request metadata such as `Referer` as the primary barrier.
 
 ## Do not flag
 Internal calls that are not trust boundaries. Boundary code that immediately delegates to a visible shared validator. Free-form text fields where sink-specific escaping is the real control.
@@ -57,7 +57,7 @@ Internal calls that are not trust boundaries. Boundary code that immediately del
 `HIGH` when the boundary and missing validation are directly visible. `MEDIUM` when validation may exist elsewhere but is not visible. `LOW` when the trust boundary is only partially shown.
 
 ## Remediation
-Add explicit server-side validation at the boundary. Use schemas, typed parsers, allowlists, and fixed-set validation for constrained inputs.
+Add explicit server-side validation at the boundary. Use schemas, typed parsers, allowlists, and fixed-set validation for constrained inputs. For user-controlled URLs that the server will fetch, allowlist schemes and destination hosts to reduce SSRF risk.
 
 ## Pass example
 ```typescript

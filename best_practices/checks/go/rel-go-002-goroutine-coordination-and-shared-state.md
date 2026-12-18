@@ -26,10 +26,10 @@ Prevent races, wrong work assignment, channel lifecycle bugs, and `WaitGroup` mi
 Applies when the diff introduces shared mutable state, channels, goroutine fan-out, or `WaitGroup` coordination.
 
 ## What to inspect
-Loop-variable capture, `WaitGroup.Add`, channel ownership, pointer receivers on synchronized state, and synchronization around shared maps or slices.
+Loop-variable capture, `WaitGroup.Add`, channel ownership, pointer receivers on synchronized state, and synchronization around shared maps or slices, including cache check/build/insert sequences that must stay in one critical section.
 
 ## Pass criteria
-Shared state is synchronized or confined, goroutine coordination uses explicit ownership rules, and `WaitGroup.Add` happens before goroutine launch.
+Shared state is synchronized or confined, cache check/build/insert sequences are protected as one critical section, goroutine coordination uses explicit ownership rules, and `WaitGroup.Add` happens before goroutine launch.
 
 ## Fail criteria
 The diff captures changing loop variables, mutates shared state unsafely, misorders `WaitGroup.Add`, or leaves channel ownership ambiguous.

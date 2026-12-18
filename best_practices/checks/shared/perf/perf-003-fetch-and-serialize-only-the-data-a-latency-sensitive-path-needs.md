@@ -22,13 +22,13 @@ Prevent endpoints and render paths from paying avoidable CPU, memory, network, a
 Applies when the diff adds or changes database projections, ORM queries, API response shaping, template rendering, or serialization for user-facing or clearly high-volume paths. Return `unknown` if the path is an export, backup, admin diagnostic, or another workflow where full-record retrieval is the explicit purpose.
 
 ## What to inspect
-`SELECT *` queries, ORM entity loads followed by sparse field usage, broad JSON serialization, response DTOs, templates, and code that shows which fields are actually read or returned.
+`SELECT *` queries, redundant ORM re-fetches of records whose needed fields are already available in memory, ORM entity loads followed by sparse field usage, broad JSON serialization, response DTOs, templates, and code that shows which fields are actually read or returned.
 
 ## Pass criteria
 Direct evidence shows the code projects only the needed columns or fields, constructs a narrow DTO, or otherwise limits fetched and serialized data to what the path consumes.
 
 ## Fail criteria
-The diff fetches or serializes full records or large object graphs on a latency-sensitive path even though the surrounding code only uses a small subset of fields, and no repository evidence shows the full payload is intentionally required.
+The diff fetches or serializes full records or large object graphs on a latency-sensitive path, including redundant ORM re-fetches when the surrounding code already has the needed fields in memory, even though the surrounding code only uses a small subset of fields, and no repository evidence shows the full payload is intentionally required.
 
 ## Do not flag
 Do not flag exports, archival jobs, debugging endpoints, or create or update flows that legitimately need the full record. Do not flag generated code or framework internals where projection is not controlled by the application.

@@ -34,13 +34,13 @@ Flaky, time-sensitive, or order-dependent tests reduce trust in automation and s
 Applies to time-sensitive, retry-sensitive, scheduling-sensitive, concurrent, asynchronous, or otherwise nondeterministic behaviors. Return `unknown` when the changed tests are not timing- or coordination-sensitive.
 
 ## What to inspect
-Review changed tests for direct use of the real clock, arbitrary sleeps, nondeterministic ordering, unseeded randomness, or waits that ignore visible error states.
+Review changed tests for direct use of the real clock, arbitrary fixed sleeps or repeated polling-time constants in concurrent or background-worker tests, missing joins/latches or other race-prone coordination, nondeterministic ordering, unseeded randomness, or waits that ignore visible error states.
 
 ## Pass criteria
 Tests control time, sequencing, randomness, and ordering explicitly. Waits are tied to observable milestones or bounded condition checks, and fail fast when the system has already reached a visible error state.
 
 ## Fail criteria
-Tests use wall-clock time, arbitrary sleeps, unseeded randomness, or unstable ordering as the main oracle for critical behavior.
+Tests use wall-clock time, arbitrary sleeps, repeated polling-time constants, missing joins/latches or assertions that race concurrent work completion, sleeps that are monkeypatched or otherwise ineffective, unseeded randomness, or unstable ordering as the main oracle for critical behavior.
 
 ## Do not flag
 Fake-clock advancement, bounded condition polling, property or fuzz frameworks whose replay seeds are managed by the framework, or clearly isolated soak or end-to-end suites outside the default deterministic path.

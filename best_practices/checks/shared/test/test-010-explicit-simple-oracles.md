@@ -33,10 +33,10 @@ Applies when the diff adds or changes executable tests for production behavior. 
 Look for tests with no meaningful assertion, tests that only verify fixture setup, or expectations computed by duplicating the production algorithm.
 
 ## Pass criteria
-The test verifies an explicit outcome, and its expected result comes from fixed values, fixtures, snapshots, tables, or an independent oracle simpler than the implementation.
+The test verifies an explicit outcome, and its expected result comes from fixed values, fixtures, snapshots, tables, a precisely asserted expected exception type, or an independent oracle simpler than the implementation.
 
 ## Fail criteria
-The test only executes code with no real verification, or computes the expected answer by mirroring the production algorithm.
+The test only executes code with no real verification, computes the expected answer by mirroring the production algorithm, relies on a custom matcher or helper predicate whose logic is itself incorrect or inverted, catches or asserts a broad exception superclass instead of the precise expected type, or claims to prove one behavior even though its setup already produces the asserted outcome through a simpler path.
 
 ## Do not flag
 Expected-exception tests, snapshot or golden-file assertions, or property tests whose invariant is simpler and more general than the implementation.

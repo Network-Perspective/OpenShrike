@@ -25,13 +25,13 @@ Importing or loading a module should define code, not start application work, op
 Applies when the diff changes top-level module/package code or process-entrypoint behavior.
 
 ## What to inspect
-Top-level statements, static initializers, import-time cross-module work, listener startup, background jobs, and `System.exit`/process termination in non-entrypoint code.
+Top-level statements, static initializers, import-time cross-module work, listener startup, background jobs, and `System.exit`/process termination in non-entrypoint code, including reusable CLI command logic.
 
 ## Pass criteria
 Runtime behavior starts from explicit entrypoints and imports remain declarative.
 
 ## Fail criteria
-The diff introduces import/load-time I/O, process startup, background work, global runtime mutation, or process termination from library or service code.
+The diff introduces import/load-time I/O, process startup, background work, global runtime mutation, or process termination from library, service, or reusable command code.
 
 ## Do not flag
 True entrypoints, declarations, constants, and lightweight framework registration with no real work.

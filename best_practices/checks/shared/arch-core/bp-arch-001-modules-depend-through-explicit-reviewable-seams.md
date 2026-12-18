@@ -30,7 +30,7 @@ Changed dependency edges, shared modules, internal package paths, private helper
 Cross-module use goes through a published API, contract, mediator, or other explicit seam.
 
 ## Fail criteria
-The diff reaches into another module's internals, creates a hidden backdoor dependency, or grows a generic shared area that carries private coupling.
+The diff reaches into another module's internals, creates a hidden backdoor dependency, lets a wrapper or decorator bypass its delegate by re-entering a facade that can resolve back to itself, or grows a generic shared area that carries private coupling.
 
 ## Do not flag
 Published public APIs, test-only dependencies, and tiny repos with no meaningful module boundary.

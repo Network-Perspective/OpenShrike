@@ -26,7 +26,7 @@ Transaction boundaries, compensation, partial updates, and external error behavi
 The flow either commits atomically or reverts incomplete security-sensitive changes before returning.
 
 ## Fail criteria
-The diff can leave partial privileged state, half-issued credentials, or half-applied auth changes after an error.
+The diff can leave partial privileged state, half-issued credentials, missing or inconsistent intermediate security state between steps, or half-applied auth changes after an error.
 
 ## Do not flag
 Read-only validation paths.

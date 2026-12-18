@@ -38,7 +38,7 @@ Intentionally loss-tolerant caches or idempotent recomputation paths where stale
 `HIGH` when concurrency hazards or partial-write patterns are explicit. `MEDIUM` when isolation may exist outside the diff. `LOW` when storage guarantees are abstracted away.
 
 ## Remediation
-Make the smallest change at the current durability boundary that removes the race or partial-commit risk: add a transaction, constraint, atomic replacement, lock, compare-and-set, or the repo's existing reliable propagation pattern.
+Make the smallest change at the current durability boundary that removes the race or partial-commit risk: add a transaction, constraint, atomic replacement, lock, compare-and-set, or the repo's existing reliable propagation pattern. For persisted counters, prefer database or ORM atomic field operators such as Prisma `increment: 1` instead of writing `x = previouslyReadValue + 1`.
 
 ## Pass example
 ```sql

@@ -25,7 +25,7 @@ Applies to `JSON.parse`, third-party SDKs, browser storage, and network payloads
 Boundary helpers return `unknown` or a parsed typed value, and unchecked casts are replaced by explicit parsing or narrowing.
 
 ## Fail criteria
-`JSON.parse` or similar sources return `any` that is used directly, or code asserts a target type without parsing or narrowing.
+`JSON.parse` or similar sources return `any` that is used directly, code asserts a target type without parsing or narrowing, or a malformed runtime validator makes the apparent boundary parse ineffective.
 
 ## Do not flag
 Already parsed library types with documented runtime validation.

@@ -18,7 +18,7 @@ sources:
 Avoid source-of-truth drift caused by manually synchronizing derived values in multiple places.
 
 ## Applicability
-Applies to computed totals, statuses, counters, and other values derivable from canonical fields. Return `unknown` when persistence constraints require materialization and sync logic is elsewhere.
+Applies to computed totals, statuses, counters, transient query or filter sets, and other values derivable from canonical fields. Return `unknown` when persistence constraints require materialization and sync logic is elsewhere.
 
 ## What to inspect
 Stored totals, duplicated state fields, update logic across multiple call sites, and getter or query alternatives.
@@ -27,7 +27,7 @@ Stored totals, duplicated state fields, update logic across multiple call sites,
 Derived values are computed from source fields when needed, or materialized through one authoritative derivation path.
 
 ## Fail criteria
-Application code hand-updates the same derived value from multiple places, risking divergence from the source fields.
+Application code hand-updates the same derived value from multiple places, or derives a display-friendly copy but returns the original source object, risking divergence from the source fields.
 
 ## Do not flag
 Deliberately materialized fields with one visible authoritative recomputation path and consistency guardrails.
