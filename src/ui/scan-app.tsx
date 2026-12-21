@@ -1,6 +1,6 @@
 import path from 'node:path';
 import React, {useEffect, useRef, useState} from 'react';
-import {Box, Text, render, useApp, useInput, useStdout} from 'ink';
+import {Box, Text, render, useApp, useInput, useStdout, useWindowSize} from 'ink';
 import {ScrollView, type ScrollViewRef} from 'ink-scroll-view';
 import {readCheckTitle} from '../lib/checks.js';
 import {CliError} from '../lib/cli-error.js';
@@ -359,8 +359,9 @@ function ScanApp(props: {
   const reportRef = useRef<ScanReport | null>(props.initialState?.initialReport ?? null);
   const [isSessionReady, setIsSessionReady] = useState(!useNativeSession);
 
-  const terminalWidth = stdout.columns || 80;
-  const terminalHeight = Math.max(12, (stdout.rows || 24) - 1);
+  const {columns, rows} = useWindowSize();
+  const terminalWidth = columns || 80;
+  const terminalHeight = Math.max(12, (rows || 24) - 1);
   const displayChecks = buildDisplayChecks({
     checkIds: progress.checkIds,
     runningCheckIds: [...progress.runningCheckIds, ...actionState.runningCheckIds],

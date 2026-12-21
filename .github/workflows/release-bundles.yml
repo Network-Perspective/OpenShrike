@@ -25,7 +25,7 @@ jobs:
           - runner: macos-15-intel
             target: darwin-x64
             asset: openshrike-darwin-x64.tar.gz
-          - runner: macos-14
+          - runner: macos-15
             target: darwin-arm64
             asset: openshrike-darwin-arm64.tar.gz
           - runner: windows-2025-vs2026
