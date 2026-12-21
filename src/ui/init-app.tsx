@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {Box, Text, render, useInput} from 'ink';
 import {
   DialogFrame,
@@ -171,6 +171,8 @@ function InitScreenView<T extends string>(props: {
   const [navigation, setNavigation] = useState<OptionNavigationState>(() =>
     createInitialOptionNavigation(props.spec.options, resolveInitialNavigationValue(props.spec))
   );
+  // Ink can deliver arrow keys and Enter together before React renders the new selection.
+  const pendingNavigation = useRef(navigation);
   const [selectedValues, setSelectedValues] = useState<T[]>(() =>
     createInitialSelectedValues(props.spec)
   );
@@ -234,8 +236,9 @@ function InitScreenView<T extends string>(props: {
       return;
     }
 
+    const inputIndex = resolveOptionNavigation(pendingNavigation.current, filteredOptions.length).selectedIndex;
     if (selectionMode === 'multiple' && input === ' ' && filteredOptions.length > 0) {
-      const toggledValue = filteredOptions[effectiveIndex]!.value;
+      const toggledValue = filteredOptions[inputIndex]!.value;
       setSelectedValues(previous =>
         toggleSelectedValues(previous, toggledValue, props.spec.options, minSelections)
       );
@@ -252,13 +255,11 @@ function InitScreenView<T extends string>(props: {
       return;
     }
 
-    if (hasSelectableOptions && key.upArrow) {
-      setNavigation(previous => moveOptionNavigation(previous, filteredOptions.length, -1));
-      return;
-    }
-
-    if (hasSelectableOptions && key.downArrow) {
-      setNavigation(previous => moveOptionNavigation(previous, filteredOptions.length, 1));
+    if (hasSelectableOptions && (key.upArrow || key.downArrow)) {
+      pendingNavigation.current = moveOptionNavigation(
+        pendingNavigation.current, filteredOptions.length, key.upArrow ? -1 : 1
+      );
+      setNavigation(pendingNavigation.current);
       return;
     }
 
@@ -280,7 +281,7 @@ function InitScreenView<T extends string>(props: {
       setIsSettled(true);
       props.onResolve({
         type: 'submit',
-        value: filteredOptions[effectiveIndex]!.value
+        value: filteredOptions[inputIndex]!.value
       });
       return;
     }
