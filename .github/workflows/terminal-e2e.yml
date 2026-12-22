@@ -1,0 +1,25 @@
+name: Terminal E2E
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  terminal-e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:e2e -- --reporter=verbose
+        env:
+          # Ink needs interactive rendering in the test pseudo-terminals.
+          CI: 'false'

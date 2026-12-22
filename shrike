@@ -10,8 +10,8 @@ done
 
 SCRIPT_DIR="$(cd -P -- "$(dirname -- "$SOURCE")" && pwd)"
 
-if [[ -f "$SCRIPT_DIR/src/cli.ts" && -f "$SCRIPT_DIR/node_modules/tsx/dist/cli.mjs" ]]; then
-  exec node "$SCRIPT_DIR/node_modules/tsx/dist/cli.mjs" "$SCRIPT_DIR/src/cli.ts" "$@"
+if [[ -f "$SCRIPT_DIR/src/cli.ts" && -f "$SCRIPT_DIR/node_modules/tsx/dist/loader.mjs" ]]; then
+  exec node --import "$SCRIPT_DIR/node_modules/tsx/dist/loader.mjs" "$SCRIPT_DIR/src/cli.ts" "$@"
 fi
 
 exec node "$SCRIPT_DIR/dist/cli.js" "$@"
