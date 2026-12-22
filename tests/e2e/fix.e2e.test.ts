@@ -3,7 +3,7 @@ import path from 'node:path';
 import {resolveFromToolRoot} from '../../src/lib/project-root.js';
 import type {ScanReport} from '../../src/lib/types.js';
 import {describe, expect, it} from 'vitest';
-import {TerminalSession} from './support/terminal-session.js';
+import {TERMINAL_OUTPUT_TIMEOUT_MS, TERMINAL_TEST_TIMEOUT_MS, TerminalSession} from './support/terminal-session.js';
 import {
   createPhase3FixFixture,
   removeTempPaths,
@@ -29,7 +29,7 @@ describe('fix terminal e2e', () => {
 
       await session.waitForText('"bundle_id"', {
         source: 'raw',
-        timeoutMs: 60_000
+        timeoutMs: TERMINAL_OUTPUT_TIMEOUT_MS
       });
 
       const exit = await session.waitForExit(30_000);
@@ -112,7 +112,7 @@ describe('fix terminal e2e', () => {
         await removeTempPaths(fixture.tempPaths);
       }
     }
-  }, 120_000);
+  }, TERMINAL_TEST_TIMEOUT_MS);
 });
 
 async function readJsonLines(filePath: string): Promise<Array<Record<string, unknown>>> {

@@ -1,6 +1,10 @@
 import {Terminal} from '@xterm/headless';
 import * as nodePty from '@lydell/node-pty';
 
+export const TERMINAL_OUTPUT_TIMEOUT_MS = 5 * 60_000;
+// Allow time for fixture setup, follow-up prompts and process exit.
+export const TERMINAL_TEST_TIMEOUT_MS = TERMINAL_OUTPUT_TIMEOUT_MS + 120_000;
+
 type TextSource = 'raw' | 'screen' | 'either';
 type SupportedKey = 'enter' | 'escape' | 'ctrl-c' | 'up' | 'down' | 'left' | 'right';
 

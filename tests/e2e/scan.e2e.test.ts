@@ -5,7 +5,7 @@ import {resolveFromToolRoot} from '../../src/lib/project-root.js';
 import type {ScanReport} from '../../src/lib/types.js';
 import {describe, expect, it} from 'vitest';
 import {MockAiServer, type MockAiRequest} from './support/mock-ai-server.js';
-import {TerminalSession} from './support/terminal-session.js';
+import {TERMINAL_OUTPUT_TIMEOUT_MS, TERMINAL_TEST_TIMEOUT_MS, TerminalSession} from './support/terminal-session.js';
 import {
   createPhase1ScanFakeOpencodeFixture,
   createPhase1ScanFixture,
@@ -34,7 +34,7 @@ describe('scan terminal e2e', () => {
 
       await session.waitForText('"bundle_id"', {
         source: 'raw',
-        timeoutMs: 60_000
+        timeoutMs: TERMINAL_OUTPUT_TIMEOUT_MS
       });
 
       const exit = await session.waitForExit(30_000);
@@ -65,7 +65,7 @@ describe('scan terminal e2e', () => {
         await removeTempPaths(fixture.tempPaths);
       }
     }
-  }, 120_000);
+  }, TERMINAL_TEST_TIMEOUT_MS);
 
   it('runs shrike scan in a PTY and captures the outbound prompt', async () => {
     const mockServer = await MockAiServer.start();
@@ -94,7 +94,7 @@ describe('scan terminal e2e', () => {
 
       await session.waitForText('Scan complete', {
         source: 'screen',
-        timeoutMs: 60_000
+        timeoutMs: TERMINAL_OUTPUT_TIMEOUT_MS
       });
       await session.waitForIdleFrame({
         idleMs: 300,
@@ -136,7 +136,7 @@ describe('scan terminal e2e', () => {
         await removeTempPaths(fixture.tempPaths);
       }
     }
-  });
+  }, TERMINAL_TEST_TIMEOUT_MS);
 
   it('cancels a running TUI scan without printing the final markdown report', async () => {
     const mockServer = await MockAiServer.start();
@@ -167,7 +167,7 @@ describe('scan terminal e2e', () => {
 
       await session.waitForText(`Running ${fixture.checkId}`, {
         source: 'screen',
-        timeoutMs: 60_000
+        timeoutMs: TERMINAL_OUTPUT_TIMEOUT_MS
       });
 
       session.press('escape');
@@ -194,7 +194,7 @@ describe('scan terminal e2e', () => {
         await removeTempPaths(fixture.tempPaths);
       }
     }
-  });
+  }, TERMINAL_TEST_TIMEOUT_MS);
 
   it('returns exit code 2 and prints markdown when the check fails in the TUI flow', async () => {
     const mockServer = await MockAiServer.start();
@@ -223,7 +223,7 @@ describe('scan terminal e2e', () => {
 
       await session.waitForText('Scan complete', {
         source: 'screen',
-        timeoutMs: 60_000
+        timeoutMs: TERMINAL_OUTPUT_TIMEOUT_MS
       });
       await session.waitForIdleFrame({
         idleMs: 300,
@@ -261,7 +261,7 @@ describe('scan terminal e2e', () => {
         await removeTempPaths(fixture.tempPaths);
       }
     }
-  });
+  }, TERMINAL_TEST_TIMEOUT_MS);
 
   it('returns exit code 2 and prints json in headless mode when the check fails', async () => {
     const mockServer = await MockAiServer.start();
@@ -294,7 +294,7 @@ describe('scan terminal e2e', () => {
 
       await session.waitForText('"bundle_id"', {
         source: 'raw',
-        timeoutMs: 60_000
+        timeoutMs: TERMINAL_OUTPUT_TIMEOUT_MS
       });
 
       const exit = await session.waitForExit(30_000);
@@ -323,7 +323,7 @@ describe('scan terminal e2e', () => {
         await removeTempPaths(fixture.tempPaths);
       }
     }
-  });
+  }, TERMINAL_TEST_TIMEOUT_MS);
 
   it('fails fast with a json error when the provider environment is missing', async () => {
     const mockServer = await MockAiServer.start();
@@ -502,7 +502,7 @@ describe('scan terminal e2e', () => {
 
       await session.waitForText('"bundle_id"', {
         source: 'raw',
-        timeoutMs: 60_000
+        timeoutMs: TERMINAL_OUTPUT_TIMEOUT_MS
       });
 
       const exit = await session.waitForExit(30_000);
@@ -533,7 +533,7 @@ describe('scan terminal e2e', () => {
         await removeTempPaths(fixture.tempPaths);
       }
     }
-  });
+  }, TERMINAL_TEST_TIMEOUT_MS);
 
   it('offers clean-repo fallback targets and scans the last commit when selected', async () => {
     const mockServer = await MockAiServer.start();
@@ -576,7 +576,7 @@ describe('scan terminal e2e', () => {
 
       await session.waitForText('Scan complete', {
         source: 'screen',
-        timeoutMs: 60_000
+        timeoutMs: TERMINAL_OUTPUT_TIMEOUT_MS
       });
       await session.waitForIdleFrame({
         idleMs: 300,
@@ -611,7 +611,7 @@ describe('scan terminal e2e', () => {
         await removeTempPaths(fixture.tempPaths);
       }
     }
-  });
+  }, TERMINAL_TEST_TIMEOUT_MS);
 
   it('runs multiple project checks with parallelism 2, captures prompts, and writes worker logs', async () => {
     const mockServer = await MockAiServer.start();
@@ -698,7 +698,7 @@ describe('scan terminal e2e', () => {
 
       await session.waitForText('"bundle_id"', {
         source: 'raw',
-        timeoutMs: 60_000
+        timeoutMs: TERMINAL_OUTPUT_TIMEOUT_MS
       });
 
       const exit = await session.waitForExit(30_000);
@@ -771,7 +771,7 @@ describe('scan terminal e2e', () => {
         await removeTempPaths(fixture.tempPaths);
       }
     }
-  });
+  }, TERMINAL_TEST_TIMEOUT_MS);
 });
 
 function buildCheckResultText(

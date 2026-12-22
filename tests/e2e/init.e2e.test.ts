@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import {loadRuntimeConfig} from '../../src/lib/config.js';
 import {loadProjectConfig} from '../../src/lib/project-config.js';
 import {describe, expect, it} from 'vitest';
-import {TerminalSession} from './support/terminal-session.js';
+import {TERMINAL_OUTPUT_TIMEOUT_MS, TERMINAL_TEST_TIMEOUT_MS, TerminalSession} from './support/terminal-session.js';
 import {
   createPhase4InitFixture,
   removeTempPaths,
@@ -28,7 +28,7 @@ describe('init terminal e2e', () => {
 
       await session.waitForText('OpenCode discovery', {
         source: 'screen',
-        timeoutMs: 60_000
+        timeoutMs: TERMINAL_OUTPUT_TIMEOUT_MS
       });
       await session.waitForIdleFrame({
         idleMs: 200,
@@ -114,5 +114,5 @@ describe('init terminal e2e', () => {
         await removeTempPaths(fixture.tempPaths);
       }
     }
-  });
+  }, TERMINAL_TEST_TIMEOUT_MS);
 });
