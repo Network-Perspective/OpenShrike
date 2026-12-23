@@ -1,6 +1,6 @@
 {
   "name": "openshrike",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "private": true,
   "publisher": "networkperspective",
   "displayName": "OpenShrike",
@@ -287,7 +287,7 @@
     "esbuild": "0.28.2",
     "vite": "8.4.5",
     "archunit": {
-      "minimatch": "11.0.21"
+      "minimatch": "11.0.22"
     }
   },
   "devDependencies": {
