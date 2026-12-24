@@ -285,7 +285,7 @@
   "overrides": {
     "cross-spawn": "7.1.2",
     "esbuild": "0.28.2",
-    "vite": "8.4.5",
+    "vite": "8.4.6",
     "archunit": {
       "minimatch": "11.0.22"
     }
