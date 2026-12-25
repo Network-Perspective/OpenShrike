@@ -287,7 +287,7 @@
     "esbuild": "0.28.2",
     "vite": "8.4.6",
     "archunit": {
-      "minimatch": "11.0.22"
+      "minimatch": "11.0.23"
     }
   },
   "devDependencies": {
