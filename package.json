@@ -1,6 +1,6 @@
 {
   "name": "openshrike",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "private": true,
   "publisher": "networkperspective",
   "displayName": "OpenShrike",
@@ -285,9 +285,9 @@
   "overrides": {
     "cross-spawn": "7.1.2",
     "esbuild": "0.28.2",
-    "vite": "8.4.5",
+    "vite": "8.4.6",
     "archunit": {
-      "minimatch": "11.0.21"
+      "minimatch": "11.0.27"
     }
   },
   "devDependencies": {
