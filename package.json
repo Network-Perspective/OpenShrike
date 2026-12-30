@@ -1,6 +1,6 @@
 {
   "name": "openshrike",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "private": true,
   "publisher": "networkperspective",
   "displayName": "OpenShrike",
@@ -297,7 +297,7 @@
     "@xterm/headless": "^6.0.0",
     "archunit": "^2.7.2",
     "tsup": "^9.0.0",
-    "tsx": "^4.23.16",
+    "tsx": "^4.23.18",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }
